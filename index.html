@@ -13,6 +13,7 @@
 .drag-guides{position:absolute;inset:0;pointer-events:none;z-index:3}.guide-line{position:absolute;background:#d1267b}.guide-gap{position:absolute;color:#aa1761;background:#d1267b}.guide-gap span,.size-badge{position:absolute;white-space:nowrap;border-radius:5px;padding:3px 6px;font-size:12px;font-weight:700;line-height:1.25}.guide-gap span{background:white;box-shadow:0 0 0 1px #d1267b}.size-badge{transform:translate(-50%,-50%);background:#1c2638;color:white;box-shadow:0 2px 7px #17213550}
 .paint-ribbon{display:flex;align-items:stretch;gap:0;overflow:auto;max-width:100%;background:#f7f9fd;border-bottom:1px solid #d9dfea;padding:7px 12px}.paint-group{flex:none;min-width:0;padding:0 11px;border-right:1px solid #d9dfea;display:grid;gap:5px}.paint-group:last-child{border:0}.paint-group small{text-align:center;color:#526075;font-size:12px}.paint-group div{display:flex;gap:5px;align-items:center}.paint-group button{padding:6px 8px}.paint-group button[aria-pressed=true]{background:#e5edff;border-color:#7291ef;color:#1a3caa}.paint-group input[type=number]{width:56px;padding:4px}.paint-group input[type=color]{width:34px;height:30px;padding:2px}.paint-preview{position:absolute;inset:0;pointer-events:none}.paint-preview.new-stroke{z-index:2}.swatch{min-width:22px;width:22px;height:22px;padding:0!important;background:var(--swatch);border-color:#aab5c8}.swatch:hover:not(:disabled){background:var(--swatch);outline:2px solid #335bea}.crop-preview{position:absolute;border:1px dashed #335bea;background:#6688ff22;pointer-events:none;z-index:3}body{grid-template-rows:auto auto minmax(0,1fr)}.stage[data-tool]:not([data-tool=select]),.stage[data-tool]:not([data-tool=select]) .layer{cursor:crosshair}
 .paint-ribbon{align-items:stretch;padding:6px 10px;background:#f3f6fc}.paint-group{padding:0 9px;grid-template-rows:1fr auto}.paint-group button{padding:4px 8px;font-size:13px;min-height:27px}.paint-group .ribbon-stack,.paint-group .ribbon-pairs,.paint-group .ribbon-tools,.paint-group .shape-tiles,.paint-group .swatch-grid{display:grid;align-content:center;gap:3px}.ribbon-pairs{grid-template-columns:repeat(2,1fr)}.ribbon-tools{grid-template-columns:repeat(3,1fr)}.paint-group .shape-tiles{grid-template-columns:repeat(4,32px)}.shape-tiles button{font-size:19px;line-height:1;padding:4px}.ribbon-stack label,.ribbon-colors label{display:grid;justify-items:center;gap:4px;font-size:12px}.ribbon-colors input[type=color]{height:32px}.paint-group .swatch-grid{grid-template-columns:repeat(8,19px)}.swatch-grid .swatch{width:19px;min-width:19px;height:19px;min-height:19px;border-radius:3px}.paint-group small{font-weight:600}
+.rotate-handle{position:absolute;left:50%;top:-27px;transform:translateX(-50%);pointer-events:auto;width:23px;height:23px;padding:0;cursor:grab;color:#2547c7;border:1px solid #335bea;font-size:17px}.rotate-handle:active{cursor:grabbing}.zoom-controls{position:relative;white-space:nowrap}.zoom-pop[open] .zoom-popup{position:absolute;bottom:calc(100% + 8px);right:0;background:white;border:1px solid #d9dfea;border-radius:9px;padding:9px;box-shadow:0 4px 16px #20293835;display:grid;justify-items:center;gap:6px;z-index:10}.zoom-popup input{writing-mode:vertical-lr;direction:rtl;width:24px;height:110px}.zoom-pop summary{cursor:pointer}.palette-pop summary,.width-pop summary{cursor:pointer;padding:5px;border:1px solid #d9dfea;border-radius:6px;background:white}.tool-popup{position:fixed;z-index:12;background:white;border:1px solid #cdd7e8;border-radius:9px;padding:9px;box-shadow:0 8px 26px #20293840;max-height:70vh;overflow:auto}.paint-group .tool-popup{display:block}.tool-popup .popup-grid{display:grid;grid-template-columns:repeat(7,34px);gap:4px;margin-bottom:7px}.tool-popup strong{display:block;font-size:13px;margin:5px 0}.tool-popup .width-sample{display:flex;align-items:center;justify-content:space-between;width:145px;gap:12px}.width-sample i{width:78px;background:#26354c}.paint-group .quick-effects{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 </style>
 </head>
 <body>
@@ -35,32 +36,36 @@
     <button data-tool="pencil" aria-pressed="false">연필</button><button data-tool="fill" aria-pressed="false">채우기</button><button id="addText">텍스트</button>
     <button data-tool="erase" aria-pressed="false">지우개</button><button data-tool="picker" aria-pressed="false">스포이드</button><button data-tool="brush" aria-pressed="false">브러시</button>
   </div><small>도구</small></section>
-  <section class="paint-group"><div id="shapeTiles" class="shape-tiles"><select hidden id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select></div><small>도형</small></section>
+  <section class="paint-group"><div class="quick-effects"><button id="shapesMenu" aria-expanded="false">도형·선</button><button id="stampsMenu" aria-expanded="false">스탬프</button></div><div id="shapeTiles" class="tool-popup" hidden><select hidden id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select></div><small>도형</small></section>
   <section class="paint-group"><div class="ribbon-stack">
-    <label>굵기 (px)<input id="paintWidth" type="number" min="1" max="100" value="8"></label>
+    <button id="widthMenu" aria-expanded="false">4 px</button><div id="widthOptions" class="tool-popup" hidden></div><input id="paintWidth" type="number" min="1" max="100" value="4" hidden>
   </div><small>크기</small></section>
   <section class="paint-group"><div class="ribbon-colors">
     <label><input id="paintColor" type="color" value="#202938">색 편집</label><div id="colors" class="swatch-grid"></div>
   </div><small>색</small></section>
+  <section class="paint-group"><div class="quick-effects">
+    <button data-tool="mosaic" aria-pressed="false">모자이크</button><button data-tool="blur" aria-pressed="false">흐리게</button>
+  </div><small>효과</small></section>
 </nav>
+<div id="stampOptions" class="tool-popup" hidden></div>
 <main class="layout">
   <div class="workspace">
     <div class="viewport" id="viewport">
       <div class="canvas-shell">
       <div class="stage" id="stage" aria-label="이미지 캔버스">
         <div class="empty" id="empty"><strong>캡처 이미지를 붙여넣으세요</strong><p><kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd> 또는 이미지 파일 끌어놓기</p><button id="emptyImport">이미지 선택</button></div>
-        <div id="frame" class="frame" hidden></div>
+        <div id="frame" class="frame" hidden><button type="button" id="rotateHandle" class="rotate-handle" title="드래그하여 회전 · Shift로 15° 단위" aria-label="도형 회전">↻</button></div>
         <div id="dragGuides" class="drag-guides" aria-hidden="true"></div>
       </div>
       <div id="canvasOutline" class="canvas-outline" hidden></div>
       <button type="button" id="canvasResize" class="canvas-resize" title="드래그하여 캔버스 크기 조정" aria-label="캔버스 크기 조정">↘</button>
       </div>
     </div>
-    <div class="status"><span id="message" role="status"></span><span id="dimensions"></span><label>확대 <select id="zoom"><option value="fit">맞춤</option><option value=".5">50%</option><option value="1">100%</option><option value="2">200%</option></select></label></div>
+    <div class="status"><span id="message" role="status"></span><span id="dimensions"></span><div class="zoom-controls"><details class="zoom-pop"><summary id="zoomLabel">확대 · 맞춤</summary><div class="zoom-popup"><input id="zoomRange" type="range" min="10" max="400" step="5" value="100" aria-label="캔버스 확대율"><button type="button" id="zoomFit">맞춤</button></div></details></div></div>
   </div>
   <aside class="sidebar">
     <section class="section"><h2>레이어 <span id="count" class="count"></span></h2><p id="noLayers" class="hint">이미지, 도형, 텍스트가 여기에 표시됩니다.</p><div id="list"></div>
-      <div class="actions"><button id="raise">앞으로</button><button id="lower">뒤로</button><button id="duplicate">복제</button><button id="remove">삭제</button></div>
+      <div class="actions"><button id="front">맨 앞으로</button><button id="raise">앞으로</button><button id="lower">뒤로</button><button id="back">맨 뒤로</button><button id="duplicate">복제</button><button id="remove">삭제</button></div>
     </section>
     <section class="section"><h2>선택 레이어</h2>
       <fieldset id="properties" disabled><div class="fields">
@@ -91,6 +96,7 @@ const fields = ['x','y','w','h'];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const dimension = value => clamp(Math.round(value), 1, 8192);
 let state = {width:1200,height:800,layers:[],selected:null};
+let zoomScale = null;
 let scale = 1, gesture = null, canvasDrag = null, nextId = 1;
 const past = [], future = [];
 const snapshot = () => ({...state,layers:state.layers.map(layer => ({...layer}))});
@@ -129,10 +135,38 @@ for (const [index,corner] of corners.entries()) {
 }
 function place(element,layer) {
   Object.assign(element.style,{left:layer.x*scale+'px',top:layer.y*scale+'px',width:layer.w*scale+'px',height:layer.h*scale+'px'});
+  element.style.transform = layer.angle ? 'rotate('+layer.angle+'deg)' : '';
 }
 const shapeNames = {rect:'사각형',ellipse:'타원',roundRect:'둥근 사각형',triangle:'삼각형',diamond:'마름모',line:'직선',arrow:'화살표'};
-const fillableShapes = ['rect','ellipse','roundRect','triangle','diamond'];
 const shapeMarks = {rect:'□',ellipse:'○',roundRect:'▢',triangle:'△',diamond:'◇',line:'╱',arrow:'↗'};
+const extraShapes = {
+  circle:['원','◯'],bubble:['말풍선','☏'],pentagon:['오각형','⬠'],hexagon:['육각형','⬡'],
+  heptagon:['칠각형','⬡'],octagon:['팔각형','🛑'],star:['별','☆'],star6:['육각 별','✡'],
+  star8:['팔각 별','✴'],doubleArrow:['양방향 화살표','↔'],curve:['곡선','∿'],
+  curveArrow:['곡선 화살표','⤴'],curveDouble:['양방향 곡선 화살표','⤧'],
+  highlight:['강조 상자','▧'],plusCircle:['원형 더하기','⊕']
+};
+const lineShapes = ['line','arrow','doubleArrow','curve','curveArrow','curveDouble'];
+const stampGroups = [
+  ['번호 스탬프', [['numRed','1','#db593d'],['numBlue','1','#367abd'],['numOrange','1','#eb9638'],['numGreen','1','#5a9d87'],['numPurple','1','#875cb3'],['numCyan','1','#389fbc'],['numGray','1','#566174']]],
+  ['커서 스탬프', [['pointer','➤'],['hand','☞'],['caret','Ⅰ']]],
+  ['일반 스탬프', [
+    ['left','←'],['upLeft','↖'],['up','↑'],['upRight','↗'],['right','→'],['downRight','↘'],['down','↓'],['downLeft','↙'],
+    ['chevLeft','‹'],['chevUp','⌃'],['chevRight','›'],['chevDown','⌄'],['bendLeft','↶'],['bendRight','↷'],
+    ['circUp','⮝'],['circRight','⮞'],['circDown','⮟'],['circLeft','⮜'],['bookmark','▮'],['pin','⚑'],['tag','◇'],
+    ['question','?'],['info','ℹ'],['alert','!'],['ban','⊘'],['heart','♥'],['plus','+'],['minus','−'],['check','✓','#518b70'],['cross','✕']
+  ]]
+];
+const stampDefs = Object.fromEntries(stampGroups.flatMap(([,items])=>items).map(([key,mark,color])=>[key,{mark,color:color ?? '#d5563e'}]));
+for (const [key,[name,mark]] of Object.entries(extraShapes)) {
+  shapeNames[key]=name;
+  shapeMarks[key]=mark;
+}
+for (const [key,{mark}] of Object.entries(stampDefs)) {
+  shapeNames['stamp-'+key]='스탬프 '+mark;
+  shapeMarks['stamp-'+key]=mark;
+}
+const fillableShapes = Object.keys(shapeNames).filter(shape => !lineShapes.includes(shape) && !shape.startsWith('stamp-'));
 
 function paintElement(ctx, layer) {
   const {w,h,color} = layer;
@@ -161,6 +195,23 @@ function paintElement(ctx, layer) {
     }
     return;
   }
+  if (layer.shape.startsWith('stamp-')) {
+    const key = layer.shape.slice(6);
+    const stamp = stampDefs[key];
+    const numbered = key.startsWith('num');
+    const diameter = Math.min(w,h);
+    if (numbered) {
+      ctx.beginPath();
+      ctx.arc(w/2,h/2,diameter*.46,0,Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+    }
+    ctx.font = 'bold '+diameter*(numbered ? .53 : .83)+'px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(numbered ? String(layer.number ?? 1):stamp.mark,w/2,h/2,diameter*.9);
+    return;
+  }
   const thickness = Math.min(layer.stroke,w,h);
   const inset = thickness/2;
   const endX = w-inset, endY = h-inset;
@@ -169,7 +220,17 @@ function paintElement(ctx, layer) {
   ctx.lineJoin = 'round';
   ctx.beginPath();
   if (layer.shape === 'rect') ctx.rect(inset,inset,w-thickness,h-thickness);
-  else if (layer.shape === 'ellipse') ctx.ellipse(w/2,h/2,(w-thickness)/2,(h-thickness)/2,0,0,2*Math.PI);
+  else if (['ellipse','circle','plusCircle'].includes(layer.shape)) {
+    const square = Math.min(w,h);
+    const rx = ((layer.shape==='ellipse' ? w:square)-thickness)/2;
+    const ry = ((layer.shape==='ellipse' ? h:square)-thickness)/2;
+    ctx.ellipse(w/2,h/2,rx,ry,0,0,2*Math.PI);
+    if (layer.shape==='plusCircle') {
+      const arm = Math.min(rx,ry)*.54;
+      ctx.moveTo(w/2-arm,h/2);ctx.lineTo(w/2+arm,h/2);
+      ctx.moveTo(w/2,h/2-arm);ctx.lineTo(w/2,h/2+arm);
+    }
+  }
   else if (layer.shape === 'roundRect') {
     ctx.roundRect(inset,inset,w-thickness,h-thickness,Math.min(w-thickness,h-thickness)/5);
   } else if (layer.shape === 'triangle' || layer.shape === 'diamond') {
@@ -178,15 +239,45 @@ function paintElement(ctx, layer) {
     if (layer.shape === 'diamond') ctx.lineTo(w/2,endY);
     ctx.lineTo(inset,layer.shape === 'triangle' ? endY:h/2);
     ctx.closePath();
+  } else if (layer.shape === 'bubble') {
+    ctx.moveTo(w*.38,h*.78);
+    ctx.bezierCurveTo(-w*.12,h*.73,0,inset,w*.48,inset);
+    ctx.bezierCurveTo(endX,inset,endX,h*.28,endX,h*.41);
+    ctx.bezierCurveTo(endX,h*.68,w*.74,h*.81,w*.55,h*.78);
+    ctx.lineTo(w*.26,endY);
+    ctx.closePath();
+  } else if (layer.shape === 'highlight') {
+    ctx.globalAlpha = .45;
+    ctx.fillRect(inset,inset,w-thickness,h-thickness);
+    return;
+  } else if (!lineShapes.includes(layer.shape)) {
+    const sides = {pentagon:5,hexagon:6,heptagon:7,octagon:8,star:5,star6:6,star8:8}[layer.shape];
+    const star = layer.shape.startsWith('star');
+    const count = sides*(star?2:1);
+    for (let index=0;index<count;index++) {
+      const angle = 2*Math.PI*index/count-Math.PI/2;
+      const radius = star && index%2 ? .48:1;
+      const px = w/2+Math.cos(angle)*(w-thickness)/2*radius;
+      const py = h/2+Math.sin(angle)*(h-thickness)/2*radius;
+      if (index) ctx.lineTo(px,py);
+      else ctx.moveTo(px,py);
+    }
+    ctx.closePath();
   } else {
     ctx.moveTo(inset,endY);
-    ctx.lineTo(endX,inset);
-    if (layer.shape === 'arrow') {
-      const angle = Math.atan2(inset-endY,endX-inset);
-      const length = Math.min(Math.max(thickness*3,12),Math.min(w,h)*.4);
+    const curved = layer.shape.startsWith('curve');
+    if (curved) ctx.bezierCurveTo(w*.8,endY,w*.2,inset,endX,inset);
+    else ctx.lineTo(endX,inset);
+    const angle = curved ? 0:Math.atan2(inset-endY,endX-inset);
+    const length = Math.min(Math.max(thickness*3,12),Math.min(w,h)*.4);
+    if (!['line','curve'].includes(layer.shape)) {
       for (const wing of [-Math.PI/6,Math.PI/6]) {
         ctx.moveTo(endX,inset);
         ctx.lineTo(endX-length*Math.cos(angle+wing),inset-length*Math.sin(angle+wing));
+        if (['doubleArrow','curveDouble'].includes(layer.shape)) {
+          ctx.moveTo(inset,endY);
+          ctx.lineTo(inset+length*Math.cos(angle+wing),endY+length*Math.sin(angle+wing));
+        }
       }
     }
   }
@@ -196,9 +287,10 @@ function paintElement(ctx, layer) {
 
 function renderStage() {
   if (canvasDrag || paintDrag) return;
-  const zoom = $('zoom').value;
   const padding = parseFloat(getComputedStyle(viewport).paddingLeft)*2;
-  scale = zoom === 'fit' ? Math.max(.02,Math.min(1,(viewport.clientWidth-padding)/state.width,(viewport.clientHeight-padding)/state.height)) : Number(zoom);
+  scale = zoomScale ?? Math.max(.02,Math.min(1,(viewport.clientWidth-padding)/state.width,(viewport.clientHeight-padding)/state.height));
+  $('zoomLabel').textContent = zoomScale === null ? '확대 · 맞춤' : '확대 · '+Math.round(scale*100)+'%';
+  $('zoomRange').value = Math.round(scale*100);
   stage.style.width = state.width*scale+'px';
   stage.style.height = state.height*scale+'px';
   $('dimensions').textContent = state.width + ' × ' + state.height + ' px';
@@ -226,7 +318,11 @@ function renderStage() {
   }
   const layer = selected();
   frame.hidden = !layer?.visible || paintTool !== 'select';
-  if (!frame.hidden) place(frame,layer);
+  $('rotateHandle').hidden = layer?.kind !== 'shape';
+  if (!frame.hidden) {
+    $('rotateHandle').style.top = layer.y*scale < 30 ? '4px' : '';
+    place(frame,layer);
+  }
 }
 function render() {
   renderStage();
@@ -253,6 +349,7 @@ function render() {
     label.textContent = item.name;
     name.append(thumb,label);
     name.onclick = () => {state.selected = item.id; render();};
+    row.oncontextmenu = event => {event.preventDefault();name.onclick();};
     const eye = document.createElement('button');
     eye.className = 'eye';
     eye.textContent = item.visible ? '숨기기':'표시';
@@ -282,21 +379,26 @@ function render() {
   $('canvasH').value = state.height;
   $('undo').disabled = !past.length;
   $('redo').disabled = !future.length;
-  $('raise').disabled = !layer || index === state.layers.length-1;
-  $('lower').disabled = !layer || index === 0;
+  $('front').disabled = $('raise').disabled = !layer || index === state.layers.length-1;
+  $('back').disabled = $('lower').disabled = !layer || index === 0;
   $('duplicate').disabled = $('remove').disabled = !layer;
   for (const id of ['rotateLeft','rotateRight','flipX','flipY']) $(id).disabled = !layer?.visible || !!layer.kind;
 }
-function addElement(kind) {
+function addElement(kind, shape = $('shape').value) {
   const isText = kind === 'text';
-  const w = Math.min(state.width,isText ? 320 : 160);
-  const h = Math.min(state.height,isText ? 90 : 100);
+  const stampKey = shape.startsWith('stamp-') ? shape.slice(6):'';
+  const square = !isText && (stampKey || ['circle','plusCircle'].includes(shape));
+  const side = Math.min(state.width,state.height,stampKey ? 56:100);
+  const w = square ? side:Math.min(state.width,isText ? 320:160);
+  const h = square ? side:Math.min(state.height,isText ? 90:100);
   const id = nextId++;
   const box = {id,kind,x:Math.floor((state.width-w)/2),y:Math.floor((state.height-h)/2),w,h,visible:true};
-  const shape = $('shape').value;
   const layer = isText
     ? {...box,name:'텍스트 '+id,text:'텍스트 입력',fontSize:24,color:'#202938'}
-    : {...box,name:shapeNames[shape]+' '+id,shape,stroke:4,filled:false,color:'#335bea'};
+    : {...box,name:shapeNames[shape]+' '+id,shape,stroke:paintWidth(),filled:false,color:stampKey ? stampDefs[stampKey].color : shape==='highlight' ? '#ffce28':$('paintColor').value};
+  if (!isText && stampKey.startsWith('num')) {
+    layer.number = Math.min(9999,1+Math.max(0,...state.layers.map(item => item.number ?? 0)));
+  }
   edit(() => {
     state.layers.push(layer);
     state.selected = id;
@@ -307,17 +409,72 @@ function addElement(kind) {
     $('textContent').select();
   }
 }
-for (const [shape,name] of Object.entries(shapeNames)) {
+function paintWidth() {
+  return clamp($('paintWidth').valueAsNumber || 4,1,100);
+}
+let activePopup = null;
+function closePopup() {
+  if (!activePopup) return;
+  activePopup.panel.hidden = true;
+  activePopup.button.setAttribute('aria-expanded','false');
+  activePopup = null;
+}
+function showPopup(button,panel) {
+  const wasOpen = activePopup?.panel === panel;
+  closePopup();
+  if (wasOpen) return;
+  const rect = button.getBoundingClientRect();
+  panel.hidden = false;
+  panel.style.left = Math.max(4,Math.min(rect.left,window.innerWidth-panel.offsetWidth-8))+'px';
+  panel.style.top = rect.bottom+6+'px';
+  button.setAttribute('aria-expanded','true');
+  activePopup = {button,panel};
+}
+document.addEventListener('click',event => {
+  if (activePopup && !activePopup.panel.contains(event.target) && !activePopup.button.contains(event.target)) closePopup();
+});
+document.addEventListener('keydown',event => {if (event.key === 'Escape') closePopup();});
+function buildTileGroup(panel,title,items) {
+  const label = document.createElement('strong');
+  label.textContent = title;
+  const grid = document.createElement('div');
+  grid.className = 'popup-grid';
+  for (const shape of items) {
+    const name = shapeNames[shape];
+    const button = document.createElement('button');
+    button.title = name;
+    button.setAttribute('aria-label',name+' 추가');
+    button.textContent = shapeMarks[shape];
+    if (shape.startsWith('stamp-')) button.style.color = stampDefs[shape.slice(6)].color;
+    button.onclick = () => {closePopup();addElement('shape',shape);};
+    grid.append(button);
+  }
+  panel.append(label,grid);
+}
+buildTileGroup($('shapeTiles'),'도형',fillableShapes.filter(shape=>!['highlight','plusCircle'].includes(shape)));
+buildTileGroup($('shapeTiles'),'선',lineShapes);
+buildTileGroup($('shapeTiles'),'특수 도형',['highlight','plusCircle']);
+for (const [title,items] of stampGroups) buildTileGroup($('stampOptions'),title,items.map(([id])=>'stamp-'+id));
+for (const [button,panel] of [['shapesMenu','shapeTiles'],['stampsMenu','stampOptions'],['widthMenu','widthOptions']]) {
+  $(button).onclick = () => showPopup($(button),$(panel));
+}
+for (let width=1;width<=15;width++) {
   const button = document.createElement('button');
-  button.type = 'button';
-  button.title = name;
-  button.setAttribute('aria-label',name+' 추가');
-  button.textContent = shapeMarks[shape];
+  button.className = 'width-sample';
+  button.textContent = width+' px';
+  const sample = document.createElement('i');
+  sample.style.height = width+'px';
+  button.append(sample);
   button.onclick = () => {
-    $('shape').value = shape;
-    addElement('shape');
+    $('paintWidth').value = width;
+    $('widthMenu').textContent = width+' px';
+    const layer = selected();
+    if (paintTool === 'select' && layer?.kind === 'shape' && !layer.shape.startsWith('stamp-')) {
+      updateElement(layer,{stroke:width});
+    }
+    closePopup();
   };
-  $('shapeTiles').append(button);
+  $('widthOptions').append(button);
 }
 $('addText').onclick = () => addElement('text');
 function updateElement(layer, patch) {
@@ -452,12 +609,23 @@ viewport.ondrop = event => {
   viewport.classList.remove('over');
   importImages([...event.dataTransfer.files]);
 };
+stage.oncontextmenu = event => {
+  const id = Number(event.target.dataset.id);
+  if (!id || gesture || paintDrag || canvasDrag) return;
+  event.preventDefault();
+  state.selected = id;
+  chooseTool('select');
+};
+function pointerAngle(event,center) {
+  return Math.atan2(event.clientY-center.y,event.clientX-center.x)*180/Math.PI;
+}
 stage.onpointerdown = event => {
   if (paintTool !== 'select') { startPaint(event); return; }
   if (event.button !== 0 || gesture || event.target === $('emptyImport')) return;
   const corner = corners[event.target.dataset.corner];
+  const rotating = event.target === $('rotateHandle');
   const id = Number(event.target.dataset.id);
-  if (!corner) {
+  if (!corner && !rotating) {
     state.selected = id || null;
     render();
   }
@@ -466,6 +634,11 @@ stage.onpointerdown = event => {
   event.preventDefault();
   stage.setPointerCapture(event.pointerId);
   gesture = {pointer:event.pointerId,startX:event.clientX,startY:event.clientY,original:{...layer},before:snapshot(),corner,scale};
+  if (rotating) {
+    const rect = stage.getBoundingClientRect();
+    const center = {x:rect.left+(layer.x+layer.w/2)*scale,y:rect.top+(layer.y+layer.h/2)*scale};
+    gesture.rotation = {center,start:pointerAngle(event,center)};
+  }
 };
 const dragGuides = $('dragGuides');
 const guideAxes = [
@@ -564,12 +737,19 @@ stage.onpointermove = event => {
   if (paintDrag) { movePaint(event); return; }
   if (gesture?.pointer !== event.pointerId) return;
   const layer = selected();
-  const {original,corner} = gesture;
+  const {original,corner,rotation} = gesture;
   const dx = (event.clientX-gesture.startX)/gesture.scale;
   const dy = (event.clientY-gesture.startY)/gesture.scale;
   dragGuides.replaceChildren();
-  if (corner) {
-    const changeW = corner.x ? dx : -dx, changeH = corner.y ? dy : -dy;
+  if (rotation) {
+    const step = event.shiftKey ? 15 : 1;
+    const angle = (original.angle ?? 0)+pointerAngle(event,rotation.center)-rotation.start;
+    layer.angle = ((Math.round(angle/step)*step)%360+360)%360;
+  } else if (corner) {
+    const radians = (original.angle ?? 0)*Math.PI/180;
+    const localX = dx*Math.cos(radians)+dy*Math.sin(radians);
+    const localY = -dx*Math.sin(radians)+dy*Math.cos(radians);
+    const changeW = corner.x ? localX : -localX, changeH = corner.y ? localY : -localY;
     let w = dimension(original.w+changeW), h = dimension(original.h+changeH);
     if ($('ratio').checked) {
       const normalizedW = changeW/original.w, normalizedH = changeH/original.h;
@@ -578,7 +758,10 @@ stage.onpointermove = event => {
       w = dimension(original.w*factor);
       h = dimension(original.h*factor);
     }
-    Object.assign(layer,{w,h,x:original.x+(corner.x?0:original.w-w),y:original.y+(corner.y?0:original.h-h)});
+    const centerX = (w-original.w)*(corner.x ? .5 : -.5);
+    const centerY = (h-original.h)*(corner.y ? .5 : -.5);
+    Object.assign(layer,{w,h,x:Math.round(original.x+(original.w-w)/2+centerX*Math.cos(radians)-centerY*Math.sin(radians)),
+      y:Math.round(original.y+(original.h-h)/2+centerX*Math.sin(radians)+centerY*Math.cos(radians))});
     showSize(layer,gesture.scale);
   } else {
     layer.x = clamp(Math.round(original.x+dx),1-layer.w,state.width-1);
@@ -613,7 +796,7 @@ function finishGesture(cancelled) {
   dragGuides.replaceChildren();
   if (stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer);
   if (cancelled) state = before;
-  else if (fields.some(key => selected()?.[key] !== original[key])) remember(before);
+  else if ([...fields,'angle'].some(key => (selected()?.[key] ?? 0) !== (original[key] ?? 0))) remember(before);
 }
 stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = endGesture;
 for (const key of fields) {
@@ -635,13 +818,18 @@ for (const key of fields) {
 }
 function reorder(step) {
   const index = state.layers.indexOf(selected());
-  if (index<0 || !state.layers[index+step]) return;
+  if (index<0) return;
+  const destination = clamp(index+step,0,state.layers.length-1);
+  if (destination === index) return;
   edit(() => {
-    [state.layers[index],state.layers[index+step]] = [state.layers[index+step],state.layers[index]];
+    const [layer] = state.layers.splice(index,1);
+    state.layers.splice(destination,0,layer);
   });
 }
 $('raise').onclick = () => reorder(1);
 $('lower').onclick = () => reorder(-1);
+$('front').onclick = () => reorder(state.layers.length);
+$('back').onclick = () => reorder(-state.layers.length);
 $('remove').onclick = () => {
   const index = state.layers.indexOf(selected());
   if (index<0) return;
@@ -679,7 +867,20 @@ $('canvasForm').onsubmit = event => {
   const width = $('canvasW').valueAsNumber, height = $('canvasH').valueAsNumber;
   resizeCanvas(width,height);
 };
-$('zoom').onchange = renderStage;
+function setZoom(value) {
+  if (gesture || canvasDrag || paintDrag) return;
+  zoomScale = value === null ? null : clamp(value,.1,4);
+  renderStage();
+}
+$('zoomRange').oninput = event => setZoom(Number(event.target.value)/100);
+$('zoomFit').onclick = () => setZoom(null);
+function zoomWheel(event) {
+  if (!event.deltaY || gesture || canvasDrag || paintDrag) return;
+  event.preventDefault();
+  setZoom(Math.round(scale*20+Math.sign(-event.deltaY))/20);
+}
+viewport.addEventListener('wheel',zoomWheel,{passive:false});
+document.querySelector('.zoom-controls').addEventListener('wheel',zoomWheel,{passive:false});
 new ResizeObserver(() => {if (!gesture) renderStage();}).observe(viewport);
 
 function resizeCanvas(width,height) {
@@ -760,11 +961,13 @@ $('project').onchange = async () => {
           !validDimension(item.w) || !validDimension(item.h) || typeof item.visible !== 'boolean') throw new Error();
       const {name,x,y,w,h,visible,kind,color} = item;
       const box = {name,x,y,w,h,visible};
+      if (kind === 'shape' && Number.isFinite(item.angle)) box.angle = ((item.angle%360)+360)%360;
       if (kind !== undefined) {
         if (data.format !== 'capture-layers-v2' || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error();
         if (kind === 'shape' && Object.hasOwn(shapeNames,item.shape) && Number.isInteger(item.stroke) &&
             item.stroke >= 1 && item.stroke <= 100 && typeof item.filled === 'boolean') {
-          return {...box,kind,color,shape:item.shape,stroke:item.stroke,filled:item.filled};
+          return {...box,kind,color,shape:item.shape,stroke:item.stroke,filled:item.filled,
+            number:Number.isInteger(item.number) && item.number>0 && item.number<=9999 ? item.number:undefined};
         }
         if (kind === 'text' && typeof item.text === 'string' && item.text.length <= 2000 &&
             Number.isInteger(item.fontSize) && item.fontSize >= 8 && item.fontSize <= 512) {
@@ -805,7 +1008,9 @@ $('png').onclick = async () => {
         return;
       }
       context.save();
-      context.translate(x,y);
+      context.translate(x+w/2,y+h/2);
+      context.rotate((layer.angle ?? 0)*Math.PI/180);
+      context.translate(-w/2,-h/2);
       paintElement(context,layer);
       context.restore();
     });
@@ -823,6 +1028,7 @@ const paintMessages = {
   select:'', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
   erase:'이미지 레이어를 선택한 뒤 지울 부분을 드래그하세요.',
   crop:'선택한 레이어에서 남길 영역을 드래그하세요.',
+  mosaic:'모자이크를 적용할 영역을 드래그하세요.', blur:'흐리게 할 영역을 드래그하세요.',
   fill:'선택한 레이어에서 같은 색으로 이어진 영역을 클릭하세요.',
   picker:'캔버스에서 가져올 색을 클릭하세요.'
 };
@@ -926,18 +1132,19 @@ function startPaint(event) {
     if (paintTool === 'fill') {fillAt(layer?.visible ? layer : null,at);return;}
     event.preventDefault();
     stage.setPointerCapture(event.pointerId);
-    if (paintTool === 'crop') {
+    if (['crop','mosaic','blur'].includes(paintTool)) {
       const preview = document.createElement('div');
       preview.className = 'crop-preview';
       stage.append(preview);
-      paintDrag = {pointer:event.pointerId,tool:paintTool,preview,layer,start:at,previous:at};
+      paintDrag = {pointer:event.pointerId,tool:paintTool,preview,
+        layer:paintTool === 'crop' ? layer : null,start:at,previous:at};
       movePaint(event);
       return;
     }
     const erasing = paintTool === 'erase';
     const canvas = erasing ? layerRaster(layer) : raster(state.width,state.height);
     const ctx = canvas.getContext('2d');
-    ctx.lineWidth = paintTool === 'pencil' ? 1 : clamp($('paintWidth').valueAsNumber || 8,1,100);
+    ctx.lineWidth = paintTool === 'pencil' ? 1 : paintWidth();
     ctx.lineCap = ctx.lineJoin = 'round';
     ctx.fillStyle = ctx.strokeStyle = $('paintColor').value;
     if (erasing) ctx.globalCompositeOperation = 'destination-out';
@@ -957,7 +1164,8 @@ function startPaint(event) {
   }
 }
 function cropBounds(drag,to) {
-  const {start,layer} = drag;
+  const {start} = drag;
+  const layer = drag.layer ?? {x:0,y:0,w:state.width,h:state.height};
   const left = Math.max(layer.x,Math.floor(Math.min(start.x,to.x)));
   const top = Math.max(layer.y,Math.floor(Math.min(start.y,to.y)));
   const right = Math.min(layer.x+layer.w,Math.ceil(Math.max(start.x,to.x)));
@@ -968,7 +1176,7 @@ function movePaint(event) {
   const drag = paintDrag;
   if (drag.pointer !== event.pointerId) return;
   const at = point(event);
-  if (drag.tool === 'crop') {
+  if (['crop','mosaic','blur'].includes(drag.tool)) {
     drag.previous = at;
     place(drag.preview,cropBounds(drag,at));
   } else drawStroke(drag,at);
@@ -983,7 +1191,9 @@ function endPaint(event) {
   if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
   if (event.type !== 'pointerup') {render();return;}
   try {
-    if (drag.tool === 'crop') {
+    if (['mosaic','blur'].includes(drag.tool)) {
+      applyAreaEffect(drag);
+    } else if (drag.tool === 'crop') {
       const {x,y,w,h} = cropBounds(drag,drag.previous);
       if (w<2 || h<2) return;
       const canvas = raster(w,h);
@@ -1003,6 +1213,41 @@ function endPaint(event) {
       addRaster(canvas,x,y,drag.tool === 'pencil' ? '연필':'브러시');
     }
   } catch (error) {notify(error.message);}
+}
+function applyAreaEffect(drag) {
+  const {x,y,w,h} = cropBounds(drag,drag.previous);
+  if (w<2 || h<2) return;
+  // Sample nearby pixels as well so blur stays smooth at the region boundary.
+  const padding = drag.tool === 'blur' ? 24 : 0;
+  const source = raster(w+padding*2,h+padding*2);
+  const sourceContext = source.getContext('2d');
+  sourceContext.fillStyle = '#fff';
+  sourceContext.fillRect(0,0,source.width,source.height);
+  for (const layer of state.layers) {
+    if (!layer.visible) continue;
+    const image = stage.querySelector('.layer[data-id="'+layer.id+'"]');
+    if (!layer.kind && (!image?.complete || !image.naturalWidth)) throw new Error('이미지를 불러오는 중입니다.');
+    sourceContext.save();
+    sourceContext.translate(layer.x-x+padding+layer.w/2,layer.y-y+padding+layer.h/2);
+    sourceContext.rotate((layer.angle ?? 0)*Math.PI/180);
+    sourceContext.translate(-layer.w/2,-layer.h/2);
+    if (layer.kind) paintElement(sourceContext,layer);
+    else sourceContext.drawImage(image,0,0,layer.w,layer.h);
+    sourceContext.restore();
+  }
+  const output = raster(w,h);
+  const context = output.getContext('2d');
+  if (drag.tool === 'blur') {
+    context.filter = 'blur(8px)';
+    context.drawImage(source,-padding,-padding);
+  } else {
+    const reduced = raster(Math.max(1,Math.ceil(w/12)),Math.max(1,Math.ceil(h/12)));
+    reduced.getContext('2d').drawImage(source,0,0,reduced.width,reduced.height);
+    context.imageSmoothingEnabled = false;
+    context.drawImage(reduced,0,0,w,h);
+  }
+  addRaster(output,x,y,drag.tool === 'blur' ? '흐리게':'모자이크');
+  chooseTool('select');
 }
 function hexColor(values) {
   return '#'+[...values].slice(0,3).map(value => value.toString(16).padStart(2,'0')).join('');
