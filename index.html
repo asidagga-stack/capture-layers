@@ -9,6 +9,7 @@
 *{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}button,input,select{font:inherit}button{cursor:pointer;background:white;color:inherit;border:1px solid #d9dfea;border-radius:8px;padding:8px 11px;font-size:14px}button:hover:not(:disabled){background:#edf2ff;border-color:#9fb1ff}button:disabled{opacity:.4;cursor:default}button.primary{background:#335bea;color:white;border-color:#335bea}button.primary:hover{background:#2547c7}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px;background:white;border-bottom:1px solid #d9dfea}.brand{display:flex;align-items:center;gap:10px;margin-right:18px;font-weight:750}.logo{background:#335bea;color:white;padding:5px 8px;border-radius:8px}.spacer{flex:1}.layout{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 296px}.workspace{min-width:0;min-height:0;display:grid;grid-template-rows:1fr auto}.viewport{overflow:auto;display:flex;padding:24px;position:relative}.viewport.over{outline:3px solid #335bea;outline-offset:-3px}.stage{position:relative;margin:auto;flex:none;background:white;box-shadow:0 3px 18px #29364c24;overflow:hidden;touch-action:none}.layer{position:absolute;display:block;user-select:none;-webkit-user-drag:none;cursor:move}.frame{position:absolute;pointer-events:none;border:2px solid #335bea}.handle{position:absolute;pointer-events:auto;width:14px;height:14px;background:white;border:2px solid #335bea;border-radius:3px;padding:0;transform:translate(-50%,-50%)}.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#526075;padding:12px}.empty strong{font-size:clamp(15px,2.5vw,22px);color:#202938}.empty p{font-size:14px;line-height:1.5}.empty button{justify-self:center}.status{display:flex;gap:12px;align-items:center;padding:8px 16px;background:#f9faff;border-top:1px solid #d9dfea;font-size:13px;min-height:44px}.status span:first-child{flex:1}.status select{max-width:100px}.sidebar{min-height:0;overflow:auto;background:#fbfcff;border-left:1px solid #d9dfea}.section{padding:15px 14px;border-bottom:1px solid #e2e6ee}h2{font-size:15px;margin:0 0 11px}.count{font-size:13px;color:#5b6879;margin-left:5px}.row{display:flex;gap:5px;align-items:center;margin-bottom:5px;padding:4px;border:1px solid #e0e5ef;border-radius:8px;background:white}.row.active{background:#eaf0ff;border-color:#9eb1ff}.row .name{flex:1;display:flex;gap:8px;align-items:center;min-width:0;background:none;border:0;text-align:left;padding:4px}.row .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thumb{width:29px;height:25px;object-fit:contain;background:#e9edf4;border-radius:3px}.row .eye{padding:5px 7px}.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.actions button{padding:6px 8px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fields label{display:grid;gap:4px;font-size:13px;color:#475569}.fields input{min-width:0;width:100%;border:1px solid #ccd5e4;border-radius:7px;padding:7px;background:white;color:#202938}.check{display:flex;align-items:center;gap:5px;font-size:13px;margin-top:9px}.hint{font-size:13px;color:#5b6879;margin:0;line-height:1.5}fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.52}kbd{font:inherit;background:#edf1f8;padding:2px 5px;border-radius:4px;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #335bea;outline-offset:2px}[hidden]{display:none!important}
 @media(max-width:680px){.layout{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) minmax(125px,36vh)}.sidebar{border-left:0;border-top:1px solid #d9dfea;display:grid;grid-template-columns:1fr 1fr}.section{padding:10px}.viewport{padding:12px}.bar{padding:8px}.brand{margin-right:2px}}
 .element-controls{display:grid;gap:9px;margin-top:10px}.element-controls textarea{font:inherit;width:100%;resize:vertical;border:1px solid #ccd5e4;border-radius:7px;padding:7px}.element-controls label{font-size:13px}.element-controls input[type=color]{padding:2px;height:30px;width:45px;vertical-align:middle}.element-controls .check{margin:0}.mark{display:grid;place-items:center;flex:none;font-size:17px}.bar select{font-size:14px;border:1px solid #d9dfea;border-radius:8px;background:white;color:inherit;padding:7px}
+.canvas-shell{position:relative;margin:auto;flex:none}.canvas-shell .stage{margin:0}.canvas-resize{position:absolute;left:100%;top:100%;transform:translate(-35%,-35%);width:24px;height:24px;padding:0;display:grid;place-items:center;background:#335bea;color:#fff;border:2px solid white;box-shadow:0 1px 5px #20293848;cursor:nwse-resize;touch-action:none;z-index:2}.canvas-resize:hover:not(:disabled){background:#2547c7;color:white;border-color:white}.canvas-outline{position:absolute;left:0;top:0;pointer-events:none;z-index:1;border:2px dashed #335bea}
 </style>
 </head>
 <body>
@@ -23,9 +24,13 @@
 <main class="layout">
   <div class="workspace">
     <div class="viewport" id="viewport">
+      <div class="canvas-shell">
       <div class="stage" id="stage" aria-label="이미지 캔버스">
         <div class="empty" id="empty"><strong>캡처 이미지를 붙여넣으세요</strong><p><kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd> 또는 이미지 파일 끌어놓기</p><button id="emptyImport">이미지 선택</button></div>
         <div id="frame" class="frame" hidden></div>
+      </div>
+      <div id="canvasOutline" class="canvas-outline" hidden></div>
+      <button type="button" id="canvasResize" class="canvas-resize" title="드래그하여 캔버스 크기 조정" aria-label="캔버스 크기 조정">↘</button>
       </div>
     </div>
     <div class="status"><span id="message" role="status"></span><span id="dimensions"></span><label>확대 <select id="zoom"><option value="fit">맞춤</option><option value=".5">50%</option><option value="1">100%</option><option value="2">200%</option></select></label></div>
@@ -62,8 +67,8 @@ const stage = $('stage'), frame = $('frame'), viewport = $('viewport');
 const fields = ['x','y','w','h'];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const dimension = value => clamp(Math.round(value), 1, 8192);
-let state = {width:1200,height:800,layers:[],selected:null,autoSize:true};
-let scale = 1, gesture = null, nextId = 1;
+let state = {width:1200,height:800,layers:[],selected:null};
+let scale = 1, gesture = null, canvasDrag = null, nextId = 1;
 const past = [], future = [];
 const snapshot = () => ({...state,layers:state.layers.map(layer => ({...layer}))});
 const selected = () => state.layers.find(layer => layer.id === state.selected);
@@ -80,7 +85,7 @@ function edit(change) {
   render();
 }
 function historyStep(from,to) {
-  if (gesture || !from.length) return;
+  if (gesture || canvasDrag || !from.length) return;
   to.push(snapshot());
   state = from.pop();
   render();
@@ -158,6 +163,7 @@ function paintElement(ctx, layer) {
 }
 
 function renderStage() {
+  if (canvasDrag) return;
   const zoom = $('zoom').value;
   const padding = parseFloat(getComputedStyle(viewport).paddingLeft)*2;
   scale = zoom === 'fit' ? Math.max(.02,Math.min(1,(viewport.clientWidth-padding)/state.width,(viewport.clientHeight-padding)/state.height)) : Number(zoom);
@@ -259,7 +265,6 @@ function addElement(kind) {
     ? {...box,name:'텍스트 '+id,text:'텍스트 입력',fontSize:24,color:'#202938'}
     : {...box,name:shapeNames[shape]+' '+id,shape,stroke:4,filled:false,color:'#335bea'};
   edit(() => {
-    state.autoSize = false;
     state.layers.push(layer);
     state.selected = id;
   });
@@ -338,11 +343,6 @@ function importImages(files,clipboard=false) {
     if (!images.length) {notify('열 수 있는 이미지가 없습니다.');return;}
     edit(() => {
       for (const image of images) {
-        if (state.autoSize) {
-          state.width = dimension(image.width);
-          state.height = dimension(image.height);
-          state.autoSize = false;
-        }
         const fit = Math.min(1,state.width/image.width,state.height/image.height);
         const w = dimension(image.width*fit), h = dimension(image.height*fit);
         const id = nextId++;
@@ -507,7 +507,7 @@ $('duplicate').onclick = () => {
 $('undo').onclick = () => historyStep(past,future);
 $('redo').onclick = () => historyStep(future,past);
 document.addEventListener('keydown',event => {
-  if (gesture || event.target.matches('input,select,textarea,[contenteditable]')) return;
+  if (gesture || canvasDrag || event.target.matches('input,select,textarea,[contenteditable]')) return;
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
     event.preventDefault();
@@ -521,11 +521,60 @@ document.addEventListener('keydown',event => {
 $('canvasForm').onsubmit = event => {
   event.preventDefault();
   const width = $('canvasW').valueAsNumber, height = $('canvasH').valueAsNumber;
-  if (width === state.width && height === state.height && !state.autoSize) return;
-  edit(() => Object.assign(state,{width,height,autoSize:false}));
+  resizeCanvas(width,height);
 };
 $('zoom').onchange = renderStage;
 new ResizeObserver(() => {if (!gesture) renderStage();}).observe(viewport);
+
+function resizeCanvas(width,height) {
+  width = dimension(width);
+  height = dimension(height);
+  if (width !== state.width || height !== state.height) {
+    edit(() => Object.assign(state,{width,height}));
+  }
+}
+const canvasResize = $('canvasResize');
+const canvasOutline = $('canvasOutline');
+canvasResize.onpointerdown = event => {
+  if (event.button !== 0 || gesture || canvasDrag) return;
+  event.preventDefault();
+  canvasResize.setPointerCapture(event.pointerId);
+  canvasDrag = {pointer:event.pointerId,startX:event.clientX,startY:event.clientY,
+    width:state.width,height:state.height,currentWidth:state.width,currentHeight:state.height,scale};
+};
+canvasResize.onpointermove = event => {
+  const drag = canvasDrag;
+  if (drag?.pointer !== event.pointerId) return;
+  const width = drag.currentWidth = dimension(drag.width+(event.clientX-drag.startX)/drag.scale);
+  const height = drag.currentHeight = dimension(drag.height+(event.clientY-drag.startY)/drag.scale);
+  const left = width*drag.scale+'px', top = height*drag.scale+'px';
+  Object.assign(canvasOutline.style,{width:left,height:top});
+  Object.assign(canvasResize.style,{left,top});
+  canvasOutline.hidden = false;
+  $('dimensions').textContent = width+' × '+height+' px';
+  $('canvasW').value = width;
+  $('canvasH').value = height;
+};
+function endCanvasDrag(event) {
+  const drag = canvasDrag;
+  if (drag?.pointer !== event.pointerId) return;
+  canvasDrag = null;
+  canvasOutline.hidden = true;
+  canvasResize.style.left = '';
+  canvasResize.style.top = '';
+  if (canvasResize.hasPointerCapture(event.pointerId)) canvasResize.releasePointerCapture(event.pointerId);
+  if (event.type === 'pointerup') resizeCanvas(drag.currentWidth,drag.currentHeight);
+  render();
+}
+canvasResize.onpointerup = canvasResize.onpointercancel = canvasResize.onlostpointercapture = endCanvasDrag;
+canvasResize.onkeydown = event => {
+  const step = event.shiftKey ? 10 : 1;
+  const movement = {ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]};
+  if (!Object.hasOwn(movement,event.key) || canvasDrag) return;
+  event.preventDefault();
+  const [dx,dy] = movement[event.key];
+  resizeCanvas(state.width+dx,state.height+dy);
+};
 function download(blob,name) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -574,7 +623,7 @@ $('project').onchange = async () => {
     edit(() => {
       const selectedIndex = data.layers.findIndex(item => item.id === data.selected);
       for (const layer of layers) layer.id = nextId++;
-      state = {width:data.width,height:data.height,layers,selected:layers[selectedIndex]?.id ?? null,autoSize:data.autoSize === true && !layers.length};
+      state = {width:data.width,height:data.height,layers,selected:layers[selectedIndex]?.id ?? null};
     });
     notify('작업 파일을 열었습니다.');
   } catch {notify('작업 파일을 열 수 없습니다. 저장한 JSON 파일인지 확인하세요.');}
