@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캡처 레이어</title>
+<style>
+:root{font-family:Inter,"Malgun Gothic",system-ui,sans-serif;color:#202938;background:#edf0f5;accent-color:#335bea}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}button,input,select{font:inherit}button{cursor:pointer;background:white;color:inherit;border:1px solid #d9dfea;border-radius:8px;padding:8px 11px;font-size:14px}button:hover:not(:disabled){background:#edf2ff;border-color:#9fb1ff}button:disabled{opacity:.4;cursor:default}button.primary{background:#335bea;color:white;border-color:#335bea}button.primary:hover{background:#2547c7}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px;background:white;border-bottom:1px solid #d9dfea}.brand{display:flex;align-items:center;gap:10px;margin-right:18px;font-weight:750}.logo{background:#335bea;color:white;padding:5px 8px;border-radius:8px}.spacer{flex:1}.layout{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 296px}.workspace{min-width:0;min-height:0;display:grid;grid-template-rows:1fr auto}.viewport{overflow:auto;display:flex;padding:24px;position:relative}.viewport.over{outline:3px solid #335bea;outline-offset:-3px}.stage{position:relative;margin:auto;flex:none;background:white;box-shadow:0 3px 18px #29364c24;overflow:hidden;touch-action:none}.layer{position:absolute;display:block;user-select:none;-webkit-user-drag:none;cursor:move}.frame{position:absolute;pointer-events:none;border:2px solid #335bea}.handle{position:absolute;pointer-events:auto;width:14px;height:14px;background:white;border:2px solid #335bea;border-radius:3px;padding:0;transform:translate(-50%,-50%)}.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#526075;padding:12px}.empty strong{font-size:clamp(15px,2.5vw,22px);color:#202938}.empty p{font-size:14px;line-height:1.5}.empty button{justify-self:center}.status{display:flex;gap:12px;align-items:center;padding:8px 16px;background:#f9faff;border-top:1px solid #d9dfea;font-size:13px;min-height:44px}.status span:first-child{flex:1}.status select{max-width:100px}.sidebar{min-height:0;overflow:auto;background:#fbfcff;border-left:1px solid #d9dfea}.section{padding:15px 14px;border-bottom:1px solid #e2e6ee}h2{font-size:15px;margin:0 0 11px}.count{font-size:13px;color:#5b6879;margin-left:5px}.row{display:flex;gap:5px;align-items:center;margin-bottom:5px;padding:4px;border:1px solid #e0e5ef;border-radius:8px;background:white}.row.active{background:#eaf0ff;border-color:#9eb1ff}.row .name{flex:1;display:flex;gap:8px;align-items:center;min-width:0;background:none;border:0;text-align:left;padding:4px}.row .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thumb{width:29px;height:25px;object-fit:contain;background:#e9edf4;border-radius:3px}.row .eye{padding:5px 7px}.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.actions button{padding:6px 8px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fields label{display:grid;gap:4px;font-size:13px;color:#475569}.fields input{min-width:0;width:100%;border:1px solid #ccd5e4;border-radius:7px;padding:7px;background:white;color:#202938}.check{display:flex;align-items:center;gap:5px;font-size:13px;margin-top:9px}.hint{font-size:13px;color:#5b6879;margin:0;line-height:1.5}fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.52}kbd{font:inherit;background:#edf1f8;padding:2px 5px;border-radius:4px;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #335bea;outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:680px){.layout{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) minmax(125px,36vh)}.sidebar{border-left:0;border-top:1px solid #d9dfea;display:grid;grid-template-columns:1fr 1fr}.section{padding:10px}.viewport{padding:12px}.bar{padding:8px}.brand{margin-right:2px}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="logo" aria-hidden="true">▱</span>캡처 레이어</div>
+  <button id="paste">붙여넣기</button><button id="import">이미지 추가</button>
+  <button id="undo" title="Ctrl+Z">실행 취소</button><button id="redo" title="Ctrl+Shift+Z">다시 실행</button>
+  <div class="spacer"></div>
+  <button id="open">작업 열기</button><button id="save">작업 저장</button><button class="primary" id="png">PNG 내보내기</button>
+</header>
+<main class="layout">
+  <div class="workspace">
+    <div class="viewport" id="viewport">
+      <div class="stage" id="stage" aria-label="이미지 캔버스">
+        <div class="empty" id="empty"><strong>캡처 이미지를 붙여넣으세요</strong><p><kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd> 또는 이미지 파일 끌어놓기</p><button id="emptyImport">이미지 선택</button></div>
+        <div id="frame" class="frame" hidden></div>
+      </div>
+    </div>
+    <div class="status"><span id="message" role="status"></span><span id="dimensions"></span><label>확대 <select id="zoom"><option value="fit">맞춤</option><option value=".5">50%</option><option value="1">100%</option><option value="2">200%</option></select></label></div>
+  </div>
+  <aside class="sidebar">
+    <section class="section"><h2>레이어 <span id="count" class="count"></span></h2><p id="noLayers" class="hint">추가한 이미지가 여기에 표시됩니다.</p><div id="list"></div>
+      <div class="actions"><button id="raise">앞으로</button><button id="lower">뒤로</button><button id="duplicate">복제</button><button id="remove">삭제</button></div>
+    </section>
+    <section class="section"><h2>선택 레이어</h2>
+      <fieldset id="properties" disabled><div class="fields">
+        <label>가로 위치 (px)<input id="x" type="number" step="1"></label><label>세로 위치 (px)<input id="y" type="number" step="1"></label>
+        <label>너비 (px)<input id="w" type="number" step="1" min="1"></label><label>높이 (px)<input id="h" type="number" step="1" min="1"></label>
+      </div><label class="check"><input id="ratio" type="checkbox" checked> 가로세로 비율 유지</label></fieldset>
+    </section>
+    <section class="section"><h2>캔버스</h2><form id="canvasForm"><div class="fields">
+      <label>너비 (px)<input id="canvasW" type="number" min="1" max="8192" required></label><label>높이 (px)<input id="canvasH" type="number" min="1" max="8192" required></label>
+    </div><div class="actions"><button>크기 적용</button></div></form></section>
+  </aside>
+</main>
+<input id="images" type="file" accept="image/*" multiple hidden>
+<input id="project" type="file" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), frame = $('frame'), viewport = $('viewport');
+const fields = ['x','y','w','h'];
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const dimension = value => clamp(Math.round(value), 1, 8192);
+let state = {width:1200,height:800,layers:[],selected:null,autoSize:true};
+let scale = 1, gesture = null, nextId = 1;
+const past = [], future = [];
+const snapshot = () => ({...state,layers:state.layers.map(layer => ({...layer}))});
+const selected = () => state.layers.find(layer => layer.id === state.selected);
+const notify = message => { $('message').textContent = message; };
+function remember(before) {
+  past.push(before);
+  if (past.length > 35) past.shift();
+  future.length = 0;
+}
+function edit(change) {
+  if (gesture) finishGesture(false);
+  remember(snapshot());
+  change();
+  render();
+}
+function historyStep(from,to) {
+  if (gesture || !from.length) return;
+  to.push(snapshot());
+  state = from.pop();
+  render();
+}
+const corners = [
+  {x:0,y:0,cursor:'nwse-resize'}, {x:1,y:0,cursor:'nesw-resize'},
+  {x:0,y:1,cursor:'nesw-resize'}, {x:1,y:1,cursor:'nwse-resize'}
+];
+for (const [index,corner] of corners.entries()) {
+  const handle = document.createElement('button');
+  handle.type = 'button';
+  handle.className = 'handle';
+  handle.dataset.corner = index;
+  handle.tabIndex = -1;
+  handle.setAttribute('aria-label','레이어 모서리 크기 조정');
+  Object.assign(handle.style,{left:corner.x*100+'%',top:corner.y*100+'%',cursor:corner.cursor});
+  frame.append(handle);
+}
+function place(element,layer) {
+  Object.assign(element.style,{left:layer.x*scale+'px',top:layer.y*scale+'px',width:layer.w*scale+'px',height:layer.h*scale+'px'});
+}
+function renderStage() {
+  const zoom = $('zoom').value;
+  const padding = parseFloat(getComputedStyle(viewport).paddingLeft)*2;
+  scale = zoom === 'fit' ? Math.max(.02,Math.min(1,(viewport.clientWidth-padding)/state.width,(viewport.clientHeight-padding)/state.height)) : Number(zoom);
+  stage.style.width = state.width*scale+'px';
+  stage.style.height = state.height*scale+'px';
+  $('dimensions').textContent = state.width + ' × ' + state.height + ' px';
+  $('empty').hidden = state.layers.length > 0;
+  stage.querySelectorAll('.layer').forEach(image => image.remove());
+  for (const layer of state.layers) {
+    if (!layer.visible) continue;
+    const image = new Image();
+    image.src = layer.src;
+    image.alt = '';
+    image.draggable = false;
+    image.className = 'layer';
+    image.dataset.id = layer.id;
+    place(image,layer);
+    stage.insertBefore(image,frame);
+  }
+  const layer = selected();
+  frame.hidden = !layer?.visible;
+  if (layer?.visible) place(frame,layer);
+}
+function render() {
+  renderStage();
+  const layer = selected(), index = state.layers.indexOf(layer);
+  $('list').replaceChildren();
+  for (const item of [...state.layers].reverse()) {
+    const row = document.createElement('div');
+    row.className = 'row' + (item === layer ? ' active':'');
+    const name = document.createElement('button');
+    name.className = 'name';
+    name.title = item.name;
+    name.setAttribute('aria-pressed',item === layer);
+    const thumb = new Image();
+    thumb.className = 'thumb';
+    thumb.src = item.src;
+    thumb.alt = '';
+    const label = document.createElement('span');
+    label.textContent = item.name;
+    name.append(thumb,label);
+    name.onclick = () => {state.selected = item.id; render();};
+    const eye = document.createElement('button');
+    eye.className = 'eye';
+    eye.textContent = item.visible ? '숨기기':'표시';
+    eye.setAttribute('aria-label',item.name+' '+eye.textContent);
+    eye.onclick = () => edit(() => { item.visible = !item.visible; });
+    row.append(name,eye);
+    $('list').append(row);
+  }
+  $('count').textContent = state.layers.length;
+  $('noLayers').hidden = state.layers.length > 0;
+  $('properties').disabled = !layer;
+  for (const key of fields) $(key).value = layer?.[key] ?? '';
+  $('canvasW').value = state.width;
+  $('canvasH').value = state.height;
+  $('undo').disabled = !past.length;
+  $('redo').disabled = !future.length;
+  $('raise').disabled = !layer || index === state.layers.length-1;
+  $('lower').disabled = !layer || index === 0;
+  $('duplicate').disabled = $('remove').disabled = !layer;
+}
+function readImage(src) {
+  return new Promise((resolve,reject) => {
+    const image = new Image();
+    image.onload = () => image.naturalWidth && image.naturalHeight ? resolve(image) : reject(new Error());
+    image.onerror = reject;
+    image.src = src;
+  });
+}
+function dataUrl(file) {
+  return new Promise((resolve,reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+let importQueue = Promise.resolve();
+function importImages(files,clipboard=false) {
+  if (!files.length) return;
+  importQueue = importQueue.then(async () => {
+    const decoded = await Promise.allSettled(files.map(async file => {
+      if (!file.type.startsWith('image/')) throw new Error();
+      const src = await dataUrl(file);
+      const image = await readImage(src);
+      return {src,width:image.naturalWidth,height:image.naturalHeight,name:clipboard?'':file.name};
+    }));
+    const images = decoded.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+    if (!images.length) {notify('열 수 있는 이미지가 없습니다.');return;}
+    edit(() => {
+      for (const image of images) {
+        if (state.autoSize) {
+          state.width = dimension(image.width);
+          state.height = dimension(image.height);
+          state.autoSize = false;
+        }
+        const fit = Math.min(1,state.width/image.width,state.height/image.height);
+        const w = dimension(image.width*fit), h = dimension(image.height*fit);
+        const id = nextId++;
+        const offset = (state.layers.length % 6)*16;
+        const x = Math.min(offset,state.width-w), y = Math.min(offset,state.height-h);
+        state.layers.push({id,src:image.src,name:image.name||'캡처 '+id,x,y,w,h,visible:true});
+        state.selected = id;
+      }
+    });
+    const failed = files.length-images.length;
+    notify(images.length+'개 레이어 추가'+(failed ? ' · '+failed+'개 파일 열기 실패':''));
+  });
+}
+document.addEventListener('paste',event => {
+  const clipboard = event.clipboardData;
+  const images = [...(clipboard?.files ?? [])].filter(file => file.type.startsWith('image/'));
+  if (!images.length) {
+    for (const item of clipboard?.items ?? []) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) images.push(file);
+      }
+    }
+  }
+  if (!images.length) return;
+  event.preventDefault();
+  importImages(images,true);
+});
+$('paste').onclick = async () => {
+  try {
+    const items = await navigator.clipboard.read();
+    const files = [];
+    for (const item of items) {
+      const type = item.types.find(type => type.startsWith('image/'));
+      if (type) files.push(await item.getType(type));
+    }
+    if (files.length) importImages(files,true);
+    else notify('클립보드에 이미지가 없습니다. 캡처한 뒤 다시 붙여넣으세요.');
+  } catch {
+    notify('캔버스를 클릭한 뒤 Ctrl+V 또는 ⌘V를 눌러 붙여넣으세요.');
+  }
+};
+$('import').onclick = $('emptyImport').onclick = () => $('images').click();
+$('images').onchange = () => {importImages([...$('images').files]);$('images').value='';};
+window.addEventListener('dragover',event => {
+  if ([...event.dataTransfer.types].includes('Files')) event.preventDefault();
+});
+window.addEventListener('drop',event => {
+  if (event.dataTransfer.files.length) event.preventDefault();
+});
+viewport.ondragover = event => {
+  if ([...event.dataTransfer.types].includes('Files')) {
+    event.preventDefault();
+    viewport.classList.add('over');
+  }
+};
+viewport.ondragleave = event => {
+  if (!viewport.contains(event.relatedTarget)) viewport.classList.remove('over');
+};
+viewport.ondrop = event => {
+  event.preventDefault();
+  viewport.classList.remove('over');
+  importImages([...event.dataTransfer.files]);
+};
+stage.onpointerdown = event => {
+  if (event.button !== 0 || gesture || event.target === $('emptyImport')) return;
+  const corner = corners[event.target.dataset.corner];
+  const id = Number(event.target.dataset.id);
+  if (!corner) {
+    state.selected = id || null;
+    render();
+  }
+  const layer = selected();
+  if (!layer || !layer.visible) return;
+  event.preventDefault();
+  stage.setPointerCapture(event.pointerId);
+  gesture = {pointer:event.pointerId,startX:event.clientX,startY:event.clientY,original:{...layer},before:snapshot(),corner,scale};
+};
+stage.onpointermove = event => {
+  if (gesture?.pointer !== event.pointerId) return;
+  const layer = selected();
+  const {original,corner} = gesture;
+  const dx = (event.clientX-gesture.startX)/gesture.scale;
+  const dy = (event.clientY-gesture.startY)/gesture.scale;
+  if (corner) {
+    const changeW = corner.x ? dx : -dx, changeH = corner.y ? dy : -dy;
+    let w = dimension(original.w+changeW), h = dimension(original.h+changeH);
+    if ($('ratio').checked) {
+      const normalizedW = changeW/original.w, normalizedH = changeH/original.h;
+      const delta = Math.abs(normalizedW) >= Math.abs(normalizedH) ? normalizedW : normalizedH;
+      const factor = clamp(1+delta,1/Math.min(original.w,original.h),8192/Math.max(original.w,original.h));
+      w = dimension(original.w*factor);
+      h = dimension(original.h*factor);
+    }
+    Object.assign(layer,{w,h,x:original.x+(corner.x?0:original.w-w),y:original.y+(corner.y?0:original.h-h)});
+  } else {
+    layer.x = clamp(Math.round(original.x+dx),1-layer.w,state.width-1);
+    layer.y = clamp(Math.round(original.y+dy),1-layer.h,state.height-1);
+  }
+  const image = stage.querySelector('[data-id="'+layer.id+'"]');
+  if (image) place(image,layer);
+  place(frame,layer);
+  for (const key of fields) $(key).value = layer[key];
+};
+function endGesture(event) {
+  if (gesture?.pointer !== event.pointerId) return;
+  finishGesture(event.type === 'pointercancel');
+  render();
+}
+function finishGesture(cancelled) {
+  const {before,original,pointer} = gesture;
+  gesture = null;
+  if (stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer);
+  if (cancelled) state = before;
+  else if (fields.some(key => selected()?.[key] !== original[key])) remember(before);
+}
+stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = endGesture;
+for (const key of fields) {
+  $(key).onchange = () => {
+    const layer = selected(), value = $(key).valueAsNumber;
+    if (!layer || !Number.isFinite(value)) {render();return;}
+    const isSize = key === 'w' || key === 'h';
+    const other = key === 'w' ? 'h':'w';
+    let newValue = isSize ? dimension(value) : clamp(Math.round(value),-100000,100000);
+    if (isSize && $('ratio').checked) {
+      newValue = clamp(newValue,Math.ceil(layer[key]/layer[other]),Math.floor(8192*layer[key]/layer[other]));
+    }
+    if (layer[key] === newValue) {render();return;}
+    edit(() => {
+      if (isSize && $('ratio').checked) layer[other] = dimension(layer[other]*newValue/layer[key]);
+      layer[key] = newValue;
+    });
+  };
+}
+function reorder(step) {
+  const index = state.layers.indexOf(selected());
+  if (index<0 || !state.layers[index+step]) return;
+  edit(() => {
+    [state.layers[index],state.layers[index+step]] = [state.layers[index+step],state.layers[index]];
+  });
+}
+$('raise').onclick = () => reorder(1);
+$('lower').onclick = () => reorder(-1);
+$('remove').onclick = () => {
+  const index = state.layers.indexOf(selected());
+  if (index<0) return;
+  edit(() => {
+    state.layers.splice(index,1);
+    state.selected = state.layers[Math.min(index,state.layers.length-1)]?.id ?? null;
+  });
+};
+$('duplicate').onclick = () => {
+  const layer = selected();
+  if (!layer) return;
+  edit(() => {
+    const id = nextId++;
+    const x = clamp(layer.x+16,1-layer.w,state.width-1), y = clamp(layer.y+16,1-layer.h,state.height-1);
+    state.layers.splice(state.layers.indexOf(layer)+1,0,{...layer,id,name:layer.name+' 복사',x,y});
+    state.selected = id;
+  });
+};
+$('undo').onclick = () => historyStep(past,future);
+$('redo').onclick = () => historyStep(future,past);
+document.addEventListener('keydown',event => {
+  if (gesture || event.target.matches('input,select,textarea,[contenteditable]')) return;
+  const key = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
+    event.preventDefault();
+    if (key === 'y' || event.shiftKey) $('redo').click();
+    else $('undo').click();
+  } else if (key === 'delete' && selected()) {
+    event.preventDefault();
+    $('remove').click();
+  }
+});
+$('canvasForm').onsubmit = event => {
+  event.preventDefault();
+  const width = $('canvasW').valueAsNumber, height = $('canvasH').valueAsNumber;
+  if (width === state.width && height === state.height && !state.autoSize) return;
+  edit(() => Object.assign(state,{width,height,autoSize:false}));
+};
+$('zoom').onchange = renderStage;
+new ResizeObserver(() => {if (!gesture) renderStage();}).observe(viewport);
+function download(blob,name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+}
+$('save').onclick = () => {
+  download(new Blob([JSON.stringify({...state,format:'capture-layers-v1'})],{type:'application/json'}),'capture-layers.json');
+  notify('작업 파일을 다운로드했습니다.');
+};
+$('open').onclick = () => $('project').click();
+$('project').onchange = async () => {
+  const file = $('project').files[0];
+  $('project').value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const validDimension = value => Number.isInteger(value) && value>=1 && value<=8192;
+    if (data.format !== 'capture-layers-v1' || !validDimension(data.width) || !validDimension(data.height) || !Array.isArray(data.layers)) throw new Error();
+    const layers = data.layers.map(item => {
+      if (typeof item.src !== 'string' || !/^data:image\/[a-z.+\d-]+[;,]/i.test(item.src) ||
+          typeof item.name !== 'string' || ![item.x,item.y].every(value => Number.isInteger(value) && Math.abs(value)<=100000) ||
+          !validDimension(item.w) || !validDimension(item.h) || typeof item.visible !== 'boolean') throw new Error();
+      const {src,name,x,y,w,h,visible} = item;
+      return {src,name,x,y,w,h,visible};
+    });
+    await Promise.all(layers.map(layer => readImage(layer.src)));
+    edit(() => {
+      const selectedIndex = data.layers.findIndex(item => item.id === data.selected);
+      for (const layer of layers) layer.id = nextId++;
+      state = {width:data.width,height:data.height,layers,selected:layers[selectedIndex]?.id ?? null,autoSize:data.autoSize === true && !layers.length};
+    });
+    notify('작업 파일을 열었습니다.');
+  } catch {notify('작업 파일을 열 수 없습니다. 저장한 JSON 파일인지 확인하세요.');}
+};
+$('png').onclick = async () => {
+  const button = $('png');
+  button.disabled = true;
+  try {
+    const {width,height,layers} = snapshot();
+    const visible = layers.filter(layer => layer.visible);
+    const images = await Promise.all(visible.map(layer => readImage(layer.src)));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.fillRect(0,0,width,height);
+    visible.forEach(({x,y,w,h},index) => context.drawImage(images[index],x,y,w,h));
+    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+    if (!blob) throw new Error();
+    download(blob,'capture.png');
+    notify('PNG를 다운로드했습니다.');
+  } catch {notify('PNG를 만들 수 없습니다. 캔버스 크기를 줄여 다시 시도하세요.');}
+  finally {button.disabled = false;}
+};
+render();
+</script>
+</body>
+</html>
