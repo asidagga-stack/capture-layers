@@ -10,6 +10,7 @@
 @media(max-width:680px){.layout{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) minmax(125px,36vh)}.sidebar{border-left:0;border-top:1px solid #d9dfea;display:grid;grid-template-columns:1fr 1fr}.section{padding:10px}.viewport{padding:12px}.bar{padding:8px}.brand{margin-right:2px}}
 .element-controls{display:grid;gap:9px;margin-top:10px}.element-controls textarea{font:inherit;width:100%;resize:vertical;border:1px solid #ccd5e4;border-radius:7px;padding:7px}.element-controls label{font-size:13px}.element-controls input[type=color]{padding:2px;height:30px;width:45px;vertical-align:middle}.element-controls .check{margin:0}.mark{display:grid;place-items:center;flex:none;font-size:17px}.bar select{font-size:14px;border:1px solid #d9dfea;border-radius:8px;background:white;color:inherit;padding:7px}
 .canvas-shell{position:relative;margin:auto;flex:none}.canvas-shell .stage{margin:0}.canvas-resize{position:absolute;left:100%;top:100%;transform:translate(-35%,-35%);width:24px;height:24px;padding:0;display:grid;place-items:center;background:#335bea;color:#fff;border:2px solid white;box-shadow:0 1px 5px #20293848;cursor:nwse-resize;touch-action:none;z-index:2}.canvas-resize:hover:not(:disabled){background:#2547c7;color:white;border-color:white}.canvas-outline{position:absolute;left:0;top:0;pointer-events:none;z-index:1;border:2px dashed #335bea}
+.drag-guides{position:absolute;inset:0;pointer-events:none;z-index:3}.guide-line{position:absolute;background:#d1267b}.guide-gap{position:absolute;color:#aa1761;background:#d1267b}.guide-gap span,.size-badge{position:absolute;white-space:nowrap;border-radius:5px;padding:3px 6px;font-size:12px;font-weight:700;line-height:1.25}.guide-gap span{background:white;box-shadow:0 0 0 1px #d1267b}.size-badge{transform:translate(-50%,-50%);background:#1c2638;color:white;box-shadow:0 2px 7px #17213550}
 </style>
 </head>
 <body>
@@ -28,6 +29,7 @@
       <div class="stage" id="stage" aria-label="이미지 캔버스">
         <div class="empty" id="empty"><strong>캡처 이미지를 붙여넣으세요</strong><p><kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd> 또는 이미지 파일 끌어놓기</p><button id="emptyImport">이미지 선택</button></div>
         <div id="frame" class="frame" hidden></div>
+        <div id="dragGuides" class="drag-guides" aria-hidden="true"></div>
       </div>
       <div id="canvasOutline" class="canvas-outline" hidden></div>
       <button type="button" id="canvasResize" class="canvas-resize" title="드래그하여 캔버스 크기 조정" aria-label="캔버스 크기 조정">↘</button>
@@ -421,12 +423,106 @@ stage.onpointerdown = event => {
   stage.setPointerCapture(event.pointerId);
   gesture = {pointer:event.pointerId,startX:event.clientX,startY:event.clientY,original:{...layer},before:snapshot(),corner,scale};
 };
+const dragGuides = $('dragGuides');
+const guideAxes = [
+  {position:'x',size:'w',cross:'y',crossSize:'h',limit:'width'},
+  {position:'y',size:'h',cross:'x',crossSize:'w',limit:'height'}
+];
+
+function snapAxis(layer, peers, axis, tolerance) {
+  const {position,size,cross,crossSize,limit} = axis;
+  const start = layer[position], length = layer[size];
+  let best = null;
+  function consider(target, guide) {
+    const value = Math.round(target);
+    const distance = Math.abs(target-start);
+    if (distance > tolerance || value < 1-length || value >= state[limit]) return;
+    if (best && (distance > best.distance || (distance === best.distance && !guide.gaps))) return;
+    best = {value,distance,...guide};
+  }
+  for (const peer of peers) {
+    for (const anchor of [0,.5,1]) {
+      const coord = peer[position]+peer[size]*anchor;
+      consider(coord-length*anchor,{coord,peer});
+    }
+  }
+
+  // Compare gaps between neighboring layers that share the dragged layer's row or column.
+  const track = layer[cross]+layer[crossSize]/2;
+  const lane = peers.filter(peer => track >= peer[cross] && track <= peer[cross]+peer[crossSize])
+    .sort((a,b) => a[position]-b[position]);
+  let prior = lane[0];
+  for (const next of lane.slice(1)) {
+    const near = prior[position]+prior[size], far = next[position];
+    if (far >= near) {
+      const gap = far-near;
+      if (gap >= length) {
+        const centered = Math.round(near+(gap-length)/2);
+        consider(centered,{track,gaps:[[near,centered],[centered+length,far]]});
+      }
+      if (gap > 0) {
+        const after = next[position]+next[size];
+        const before = prior[position]-gap;
+        consider(after+gap,{track,gaps:[[near,far],[after,after+gap]]});
+        consider(before-length,{track,gaps:[[before,prior[position]],[near,far]]});
+      }
+      prior = next;
+    } else if (next[position]+next[size] > near) {
+      prior = next;
+    }
+  }
+  return best;
+}
+
+function drawGuide(axis, guide, layer, zoom) {
+  const {position,cross,crossSize} = axis;
+  const horizontal = position === 'x';
+  if (guide.gaps) {
+    for (const [start,end] of guide.gaps) {
+      if (end <= start) continue;
+      const segment = document.createElement('div');
+      segment.className = 'guide-gap';
+      Object.assign(segment.style,horizontal
+        ? {left:start*zoom+'px',top:guide.track*zoom+'px',width:(end-start)*zoom+'px',height:'2px'}
+        : {left:guide.track*zoom+'px',top:start*zoom+'px',width:'2px',height:(end-start)*zoom+'px'});
+      const label = document.createElement('span');
+      label.textContent = end-start+' px';
+      Object.assign(label.style,horizontal
+        ? {left:'50%',bottom:'5px',transform:'translateX(-50%)'}
+        : {top:'50%',left:'5px',transform:'translateY(-50%)'});
+      segment.append(label);
+      dragGuides.append(segment);
+    }
+    return;
+  }
+  const start = Math.min(layer[cross],guide.peer[cross]);
+  const end = Math.max(layer[cross]+layer[crossSize],guide.peer[cross]+guide.peer[crossSize]);
+  const line = document.createElement('div');
+  line.className = 'guide-line';
+  Object.assign(line.style,horizontal
+    ? {left:guide.coord*zoom+'px',top:start*zoom+'px',width:'1px',height:(end-start)*zoom+'px'}
+    : {left:start*zoom+'px',top:guide.coord*zoom+'px',width:(end-start)*zoom+'px',height:'1px'});
+  dragGuides.append(line);
+}
+
+function showSize(layer, zoom) {
+  const badge = document.createElement('div');
+  badge.className = 'size-badge';
+  badge.textContent = layer.w+' × '+layer.h+' px';
+  badge.style.left = clamp((layer.x+layer.w/2)*zoom,
+    Math.min(56,state.width*zoom/2),Math.max(state.width*zoom-56,state.width*zoom/2))+'px';
+  badge.style.top = clamp((layer.y+layer.h/2)*zoom,
+    Math.min(14,state.height*zoom/2),Math.max(state.height*zoom-14,state.height*zoom/2))+'px';
+  dragGuides.append(badge);
+}
+
 stage.onpointermove = event => {
   if (gesture?.pointer !== event.pointerId) return;
   const layer = selected();
   const {original,corner} = gesture;
   const dx = (event.clientX-gesture.startX)/gesture.scale;
   const dy = (event.clientY-gesture.startY)/gesture.scale;
+  dragGuides.replaceChildren();
   if (corner) {
     const changeW = corner.x ? dx : -dx, changeH = corner.y ? dy : -dy;
     let w = dimension(original.w+changeW), h = dimension(original.h+changeH);
@@ -438,9 +534,22 @@ stage.onpointermove = event => {
       h = dimension(original.h*factor);
     }
     Object.assign(layer,{w,h,x:original.x+(corner.x?0:original.w-w),y:original.y+(corner.y?0:original.h-h)});
+    showSize(layer,gesture.scale);
   } else {
     layer.x = clamp(Math.round(original.x+dx),1-layer.w,state.width-1);
     layer.y = clamp(Math.round(original.y+dy),1-layer.h,state.height-1);
+    if (!event.altKey && (dx || dy)) {
+      const peers = state.layers.filter(peer => peer.visible && peer.id !== layer.id &&
+        peer.x < state.width && peer.y < state.height && peer.x+peer.w > 0 && peer.y+peer.h > 0);
+      const tolerance = 6/gesture.scale;
+      const guides = guideAxes.map(axis => snapAxis(layer,peers,axis,tolerance));
+      guideAxes.forEach((axis,index) => {
+        if (guides[index]) layer[axis.position] = guides[index].value;
+      });
+      guideAxes.forEach((axis,index) => {
+        if (guides[index]) drawGuide(axis,guides[index],layer,gesture.scale);
+      });
+    }
   }
   const image = stage.querySelector('[data-id="'+layer.id+'"]');
   if (image) place(image,layer);
@@ -455,6 +564,7 @@ function endGesture(event) {
 function finishGesture(cancelled) {
   const {before,original,pointer} = gesture;
   gesture = null;
+  dragGuides.replaceChildren();
   if (stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer);
   if (cancelled) state = before;
   else if (fields.some(key => selected()?.[key] !== original[key])) remember(before);
