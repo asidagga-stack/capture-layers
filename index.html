@@ -234,10 +234,17 @@ function paintTextLine(ctx,line,y,layer) {
   if (y >= layer.h || !line) return;
   ctx.fillText(line,0,y);
   if (!layer.underline && !layer.strike) return;
-  const width = ctx.measureText(line).width;
+  const metrics = ctx.measureText(line);
   const thickness = Math.max(1,layer.fontSize/16);
-  if (layer.underline) ctx.fillRect(0,y+layer.fontSize*1.08,width,thickness);
-  if (layer.strike) ctx.fillRect(0,y+layer.fontSize*.61,width,thickness);
+  const hasInkBounds = Number.isFinite(metrics.actualBoundingBoxAscent) &&
+    Number.isFinite(metrics.actualBoundingBoxDescent) &&
+    metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent > 0;
+  const top = hasInkBounds ? y-metrics.actualBoundingBoxAscent : y+layer.fontSize*.12;
+  const bottom = hasInkBounds ? y+metrics.actualBoundingBoxDescent : y+layer.fontSize*.9;
+  const underline = bottom+Math.max(1,layer.fontSize*.035);
+  const strike = (top+bottom-thickness)/2;
+  if (layer.underline) ctx.fillRect(0,underline,metrics.width,thickness);
+  if (layer.strike) ctx.fillRect(0,strike,metrics.width,thickness);
 }
 function paintElement(ctx, layer) {
   const {w,h,color} = layer;
