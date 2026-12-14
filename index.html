@@ -12,29 +12,36 @@
 .canvas-shell{position:relative;margin:auto;flex:none}.canvas-shell .stage{margin:0}.canvas-resize{position:absolute;left:100%;top:100%;transform:translate(-35%,-35%);width:24px;height:24px;padding:0;display:grid;place-items:center;background:#335bea;color:#fff;border:2px solid white;box-shadow:0 1px 5px #20293848;cursor:nwse-resize;touch-action:none;z-index:2}.canvas-resize:hover:not(:disabled){background:#2547c7;color:white;border-color:white}.canvas-outline{position:absolute;left:0;top:0;pointer-events:none;z-index:1;border:2px dashed #335bea}
 .drag-guides{position:absolute;inset:0;pointer-events:none;z-index:3}.guide-line{position:absolute;background:#d1267b}.guide-gap{position:absolute;color:#aa1761;background:#d1267b}.guide-gap span,.size-badge{position:absolute;white-space:nowrap;border-radius:5px;padding:3px 6px;font-size:12px;font-weight:700;line-height:1.25}.guide-gap span{background:white;box-shadow:0 0 0 1px #d1267b}.size-badge{transform:translate(-50%,-50%);background:#1c2638;color:white;box-shadow:0 2px 7px #17213550}
 .paint-ribbon{display:flex;align-items:stretch;gap:0;overflow:auto;max-width:100%;background:#f7f9fd;border-bottom:1px solid #d9dfea;padding:7px 12px}.paint-group{flex:none;min-width:0;padding:0 11px;border-right:1px solid #d9dfea;display:grid;gap:5px}.paint-group:last-child{border:0}.paint-group small{text-align:center;color:#526075;font-size:12px}.paint-group div{display:flex;gap:5px;align-items:center}.paint-group button{padding:6px 8px}.paint-group button[aria-pressed=true]{background:#e5edff;border-color:#7291ef;color:#1a3caa}.paint-group input[type=number]{width:56px;padding:4px}.paint-group input[type=color]{width:34px;height:30px;padding:2px}.paint-preview{position:absolute;inset:0;pointer-events:none}.paint-preview.new-stroke{z-index:2}.swatch{min-width:22px;width:22px;height:22px;padding:0!important;background:var(--swatch);border-color:#aab5c8}.swatch:hover:not(:disabled){background:var(--swatch);outline:2px solid #335bea}.crop-preview{position:absolute;border:1px dashed #335bea;background:#6688ff22;pointer-events:none;z-index:3}body{grid-template-rows:auto auto minmax(0,1fr)}.stage[data-tool]:not([data-tool=select]),.stage[data-tool]:not([data-tool=select]) .layer{cursor:crosshair}
+.paint-ribbon{align-items:stretch;padding:6px 10px;background:#f3f6fc}.paint-group{padding:0 9px;grid-template-rows:1fr auto}.paint-group button{padding:4px 8px;font-size:13px;min-height:27px}.paint-group .ribbon-stack,.paint-group .ribbon-pairs,.paint-group .ribbon-tools,.paint-group .shape-tiles,.paint-group .swatch-grid{display:grid;align-content:center;gap:3px}.ribbon-pairs{grid-template-columns:repeat(2,1fr)}.ribbon-tools{grid-template-columns:repeat(3,1fr)}.paint-group .shape-tiles{grid-template-columns:repeat(4,32px)}.shape-tiles button{font-size:19px;line-height:1;padding:4px}.ribbon-stack label,.ribbon-colors label{display:grid;justify-items:center;gap:4px;font-size:12px}.ribbon-colors input[type=color]{height:32px}.paint-group .swatch-grid{grid-template-columns:repeat(8,19px)}.swatch-grid .swatch{width:19px;min-width:19px;height:19px;min-height:19px;border-radius:3px}.paint-group small{font-weight:600}
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="brand"><span class="logo" aria-hidden="true">▱</span>캡처 레이어</div>
-  <button id="paste">붙여넣기</button><button id="import">이미지 추가</button>
   <button id="undo" title="Ctrl+Z">실행 취소</button><button id="redo" title="Ctrl+Shift+Z">다시 실행</button>
   <div class="spacer"></div>
   <button id="open">작업 열기</button><button id="save" title="레이어를 유지하는 편집용 파일">작업 저장 (JSON)</button><button class="primary" id="png" title="이미지 한 장으로 저장">PNG 내보내기</button>
 </header>
 <nav class="paint-ribbon" aria-label="이미지 편집 도구">
-  <section class="paint-group"><div>
+  <section class="paint-group"><div class="ribbon-stack">
+    <button id="paste">붙여넣기</button><button id="import">이미지 추가</button>
+  </div><small>클립보드</small></section>
+  <section class="paint-group"><div class="ribbon-pairs">
     <button data-tool="select" aria-pressed="true">선택</button><button data-tool="crop" aria-pressed="false">영역 자르기</button>
     <button id="rotateLeft" title="왼쪽으로 90도">↶ 90°</button><button id="rotateRight" title="오른쪽으로 90도">↷ 90°</button>
     <button id="flipX">좌우 반전</button><button id="flipY">상하 반전</button>
   </div><small>이미지</small></section>
-  <section class="paint-group"><div>
-    <button data-tool="pencil" aria-pressed="false">연필</button><button data-tool="brush" aria-pressed="false">브러시</button>
-    <button data-tool="erase" aria-pressed="false">지우개</button><button data-tool="fill" aria-pressed="false">채우기</button>
-    <button data-tool="picker" aria-pressed="false">스포이드</button><label>굵기 <input id="paintWidth" type="number" min="1" max="100" value="8"></label>
+  <section class="paint-group"><div class="ribbon-tools">
+    <button data-tool="pencil" aria-pressed="false">연필</button><button data-tool="fill" aria-pressed="false">채우기</button><button id="addText">텍스트</button>
+    <button data-tool="erase" aria-pressed="false">지우개</button><button data-tool="picker" aria-pressed="false">스포이드</button><button data-tool="brush" aria-pressed="false">브러시</button>
   </div><small>도구</small></section>
-  <section class="paint-group"><div><select id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select><button id="addShape">도형 추가</button><button id="addText">텍스트 추가</button></div><small>도형·텍스트</small></section>
-  <section class="paint-group"><div id="colors"><label>색상 <input id="paintColor" type="color" value="#202938"></label></div><small>색</small></section>
+  <section class="paint-group"><div id="shapeTiles" class="shape-tiles"><select hidden id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select></div><small>도형</small></section>
+  <section class="paint-group"><div class="ribbon-stack">
+    <label>굵기 (px)<input id="paintWidth" type="number" min="1" max="100" value="8"></label>
+  </div><small>크기</small></section>
+  <section class="paint-group"><div class="ribbon-colors">
+    <label><input id="paintColor" type="color" value="#202938">색 편집</label><div id="colors" class="swatch-grid"></div>
+  </div><small>색</small></section>
 </nav>
 <main class="layout">
   <div class="workspace">
@@ -300,7 +307,18 @@ function addElement(kind) {
     $('textContent').select();
   }
 }
-$('addShape').onclick = () => addElement('shape');
+for (const [shape,name] of Object.entries(shapeNames)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.title = name;
+  button.setAttribute('aria-label',name+' 추가');
+  button.textContent = shapeMarks[shape];
+  button.onclick = () => {
+    $('shape').value = shape;
+    addElement('shape');
+  };
+  $('shapeTiles').append(button);
+}
 $('addText').onclick = () => addElement('text');
 function updateElement(layer, patch) {
   if (!Object.keys(patch).some(key => layer[key] !== patch[key])) return;
@@ -816,7 +834,7 @@ function chooseTool(tool) {
   render();
 }
 for (const button of paintButtons) button.onclick = () => chooseTool(button.dataset.tool);
-for (const [name,color] of [['검정','#000000'],['흰색','#ffffff'],['빨강','#e63946'],['노랑','#ffca28'],['초록','#279747'],['파랑','#335bea']]) {
+for (const [name,color] of [['검정','#000000'],['회색','#737985'],['빨강','#e63946'],['주황','#ff891c'],['노랑','#ffca28'],['초록','#279747'],['파랑','#335bea'],['보라','#8549be'],['흰색','#ffffff'],['연회색','#c9ced9'],['분홍','#f58cab'],['베이지','#ecc49c'],['연노랑','#fff0a8'],['연두','#a8d959'],['하늘','#80caff'],['연보라','#c2a4e1']]) {
   const swatch = document.createElement('button');
   swatch.type = 'button';
   swatch.className = 'swatch';
