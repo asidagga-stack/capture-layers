@@ -11,17 +11,31 @@
 .element-controls{display:grid;gap:9px;margin-top:10px}.element-controls textarea{font:inherit;width:100%;resize:vertical;border:1px solid #ccd5e4;border-radius:7px;padding:7px}.element-controls label{font-size:13px}.element-controls input[type=color]{padding:2px;height:30px;width:45px;vertical-align:middle}.element-controls .check{margin:0}.mark{display:grid;place-items:center;flex:none;font-size:17px}.bar select{font-size:14px;border:1px solid #d9dfea;border-radius:8px;background:white;color:inherit;padding:7px}
 .canvas-shell{position:relative;margin:auto;flex:none}.canvas-shell .stage{margin:0}.canvas-resize{position:absolute;left:100%;top:100%;transform:translate(-35%,-35%);width:24px;height:24px;padding:0;display:grid;place-items:center;background:#335bea;color:#fff;border:2px solid white;box-shadow:0 1px 5px #20293848;cursor:nwse-resize;touch-action:none;z-index:2}.canvas-resize:hover:not(:disabled){background:#2547c7;color:white;border-color:white}.canvas-outline{position:absolute;left:0;top:0;pointer-events:none;z-index:1;border:2px dashed #335bea}
 .drag-guides{position:absolute;inset:0;pointer-events:none;z-index:3}.guide-line{position:absolute;background:#d1267b}.guide-gap{position:absolute;color:#aa1761;background:#d1267b}.guide-gap span,.size-badge{position:absolute;white-space:nowrap;border-radius:5px;padding:3px 6px;font-size:12px;font-weight:700;line-height:1.25}.guide-gap span{background:white;box-shadow:0 0 0 1px #d1267b}.size-badge{transform:translate(-50%,-50%);background:#1c2638;color:white;box-shadow:0 2px 7px #17213550}
+.paint-ribbon{display:flex;align-items:stretch;gap:0;overflow:auto;max-width:100%;background:#f7f9fd;border-bottom:1px solid #d9dfea;padding:7px 12px}.paint-group{flex:none;min-width:0;padding:0 11px;border-right:1px solid #d9dfea;display:grid;gap:5px}.paint-group:last-child{border:0}.paint-group small{text-align:center;color:#526075;font-size:12px}.paint-group div{display:flex;gap:5px;align-items:center}.paint-group button{padding:6px 8px}.paint-group button[aria-pressed=true]{background:#e5edff;border-color:#7291ef;color:#1a3caa}.paint-group input[type=number]{width:56px;padding:4px}.paint-group input[type=color]{width:34px;height:30px;padding:2px}.paint-preview{position:absolute;inset:0;pointer-events:none}.paint-preview.new-stroke{z-index:2}.swatch{min-width:22px;width:22px;height:22px;padding:0!important;background:var(--swatch);border-color:#aab5c8}.swatch:hover:not(:disabled){background:var(--swatch);outline:2px solid #335bea}.crop-preview{position:absolute;border:1px dashed #335bea;background:#6688ff22;pointer-events:none;z-index:3}body{grid-template-rows:auto auto minmax(0,1fr)}.stage[data-tool]:not([data-tool=select]),.stage[data-tool]:not([data-tool=select]) .layer{cursor:crosshair}
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="brand"><span class="logo" aria-hidden="true">▱</span>캡처 레이어</div>
   <button id="paste">붙여넣기</button><button id="import">이미지 추가</button>
-  <select id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="line">직선</option><option value="arrow">화살표</option></select><button id="addShape">도형 추가</button><button id="addText">텍스트 추가</button>
   <button id="undo" title="Ctrl+Z">실행 취소</button><button id="redo" title="Ctrl+Shift+Z">다시 실행</button>
   <div class="spacer"></div>
   <button id="open">작업 열기</button><button id="save" title="레이어를 유지하는 편집용 파일">작업 저장 (JSON)</button><button class="primary" id="png" title="이미지 한 장으로 저장">PNG 내보내기</button>
 </header>
+<nav class="paint-ribbon" aria-label="이미지 편집 도구">
+  <section class="paint-group"><div>
+    <button data-tool="select" aria-pressed="true">선택</button><button data-tool="crop" aria-pressed="false">영역 자르기</button>
+    <button id="rotateLeft" title="왼쪽으로 90도">↶ 90°</button><button id="rotateRight" title="오른쪽으로 90도">↷ 90°</button>
+    <button id="flipX">좌우 반전</button><button id="flipY">상하 반전</button>
+  </div><small>이미지</small></section>
+  <section class="paint-group"><div>
+    <button data-tool="pencil" aria-pressed="false">연필</button><button data-tool="brush" aria-pressed="false">브러시</button>
+    <button data-tool="erase" aria-pressed="false">지우개</button><button data-tool="fill" aria-pressed="false">채우기</button>
+    <button data-tool="picker" aria-pressed="false">스포이드</button><label>굵기 <input id="paintWidth" type="number" min="1" max="100" value="8"></label>
+  </div><small>도구</small></section>
+  <section class="paint-group"><div><select id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select><button id="addShape">도형 추가</button><button id="addText">텍스트 추가</button></div><small>도형·텍스트</small></section>
+  <section class="paint-group"><div id="colors"><label>색상 <input id="paintColor" type="color" value="#202938"></label></div><small>색</small></section>
+</nav>
 <main class="layout">
   <div class="workspace">
     <div class="viewport" id="viewport">
@@ -87,7 +101,7 @@ function edit(change) {
   render();
 }
 function historyStep(from,to) {
-  if (gesture || canvasDrag || !from.length) return;
+  if (gesture || canvasDrag || paintDrag || !from.length) return;
   to.push(snapshot());
   state = from.pop();
   render();
@@ -109,8 +123,9 @@ for (const [index,corner] of corners.entries()) {
 function place(element,layer) {
   Object.assign(element.style,{left:layer.x*scale+'px',top:layer.y*scale+'px',width:layer.w*scale+'px',height:layer.h*scale+'px'});
 }
-const shapeNames = {rect:'사각형',ellipse:'타원',line:'직선',arrow:'화살표'};
-const shapeMarks = {rect:'□',ellipse:'○',line:'╱',arrow:'↗'};
+const shapeNames = {rect:'사각형',ellipse:'타원',roundRect:'둥근 사각형',triangle:'삼각형',diamond:'마름모',line:'직선',arrow:'화살표'};
+const fillableShapes = ['rect','ellipse','roundRect','triangle','diamond'];
+const shapeMarks = {rect:'□',ellipse:'○',roundRect:'▢',triangle:'△',diamond:'◇',line:'╱',arrow:'↗'};
 
 function paintElement(ctx, layer) {
   const {w,h,color} = layer;
@@ -148,7 +163,15 @@ function paintElement(ctx, layer) {
   ctx.beginPath();
   if (layer.shape === 'rect') ctx.rect(inset,inset,w-thickness,h-thickness);
   else if (layer.shape === 'ellipse') ctx.ellipse(w/2,h/2,(w-thickness)/2,(h-thickness)/2,0,0,2*Math.PI);
-  else {
+  else if (layer.shape === 'roundRect') {
+    ctx.roundRect(inset,inset,w-thickness,h-thickness,Math.min(w-thickness,h-thickness)/5);
+  } else if (layer.shape === 'triangle' || layer.shape === 'diamond') {
+    ctx.moveTo(w/2,inset);
+    ctx.lineTo(endX,layer.shape === 'triangle' ? endY:h/2);
+    if (layer.shape === 'diamond') ctx.lineTo(w/2,endY);
+    ctx.lineTo(inset,layer.shape === 'triangle' ? endY:h/2);
+    ctx.closePath();
+  } else {
     ctx.moveTo(inset,endY);
     ctx.lineTo(endX,inset);
     if (layer.shape === 'arrow') {
@@ -160,12 +183,12 @@ function paintElement(ctx, layer) {
       }
     }
   }
-  if (layer.filled && (layer.shape === 'rect' || layer.shape === 'ellipse')) ctx.fill();
+  if (layer.filled && fillableShapes.includes(layer.shape)) ctx.fill();
   ctx.stroke();
 }
 
 function renderStage() {
-  if (canvasDrag) return;
+  if (canvasDrag || paintDrag) return;
   const zoom = $('zoom').value;
   const padding = parseFloat(getComputedStyle(viewport).paddingLeft)*2;
   scale = zoom === 'fit' ? Math.max(.02,Math.min(1,(viewport.clientWidth-padding)/state.width,(viewport.clientHeight-padding)/state.height)) : Number(zoom);
@@ -195,8 +218,8 @@ function renderStage() {
     stage.insertBefore(image,frame);
   }
   const layer = selected();
-  frame.hidden = !layer?.visible;
-  if (layer?.visible) place(frame,layer);
+  frame.hidden = !layer?.visible || paintTool !== 'select';
+  if (!frame.hidden) place(frame,layer);
 }
 function render() {
   renderStage();
@@ -240,7 +263,7 @@ function render() {
     const isText = layer.kind === 'text';
     $('colorLabel').textContent = isText ? '글자 색상' : '도형 색상';
     $('elementColor').value = layer.color;
-    $('fillControl').hidden = isText || !['rect','ellipse'].includes(layer.shape);
+    $('fillControl').hidden = isText || !fillableShapes.includes(layer.shape);
     $('strokeControl').hidden = isText;
     $('filled').checked = layer.filled ?? false;
     $('stroke').value = layer.stroke ?? 4;
@@ -255,6 +278,7 @@ function render() {
   $('raise').disabled = !layer || index === state.layers.length-1;
   $('lower').disabled = !layer || index === 0;
   $('duplicate').disabled = $('remove').disabled = !layer;
+  for (const id of ['rotateLeft','rotateRight','flipX','flipY']) $(id).disabled = !layer?.visible || !!layer.kind;
 }
 function addElement(kind) {
   const isText = kind === 'text';
@@ -270,6 +294,7 @@ function addElement(kind) {
     state.layers.push(layer);
     state.selected = id;
   });
+  if (paintTool !== 'select') chooseTool('select');
   if (isText) {
     $('textContent').focus();
     $('textContent').select();
@@ -410,6 +435,7 @@ viewport.ondrop = event => {
   importImages([...event.dataTransfer.files]);
 };
 stage.onpointerdown = event => {
+  if (paintTool !== 'select') { startPaint(event); return; }
   if (event.button !== 0 || gesture || event.target === $('emptyImport')) return;
   const corner = corners[event.target.dataset.corner];
   const id = Number(event.target.dataset.id);
@@ -517,6 +543,7 @@ function showSize(layer, zoom) {
 }
 
 stage.onpointermove = event => {
+  if (paintDrag) { movePaint(event); return; }
   if (gesture?.pointer !== event.pointerId) return;
   const layer = selected();
   const {original,corner} = gesture;
@@ -557,6 +584,7 @@ stage.onpointermove = event => {
   for (const key of fields) $(key).value = layer[key];
 };
 function endGesture(event) {
+  if (paintDrag) { endPaint(event); return; }
   if (gesture?.pointer !== event.pointerId) return;
   finishGesture(event.type === 'pointercancel');
   render();
@@ -617,7 +645,7 @@ $('duplicate').onclick = () => {
 $('undo').onclick = () => historyStep(past,future);
 $('redo').onclick = () => historyStep(future,past);
 document.addEventListener('keydown',event => {
-  if (gesture || canvasDrag || event.target.matches('input,select,textarea,[contenteditable]')) return;
+  if (gesture || canvasDrag || paintDrag || event.target.matches('input,select,textarea,[contenteditable]')) return;
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
     event.preventDefault();
@@ -646,7 +674,7 @@ function resizeCanvas(width,height) {
 const canvasResize = $('canvasResize');
 const canvasOutline = $('canvasOutline');
 canvasResize.onpointerdown = event => {
-  if (event.button !== 0 || gesture || canvasDrag) return;
+  if (event.button !== 0 || gesture || canvasDrag || paintDrag) return;
   event.preventDefault();
   canvasResize.setPointerCapture(event.pointerId);
   canvasDrag = {pointer:event.pointerId,startX:event.clientX,startY:event.clientY,
@@ -770,6 +798,267 @@ $('png').onclick = async () => {
   } catch {notify('PNG를 만들 수 없습니다. 캔버스 크기를 줄여 다시 시도하세요.');}
   finally {button.disabled = false;}
 };
+let paintTool = 'select';
+let paintDrag = null;
+const paintButtons = [...document.querySelectorAll('[data-tool]')];
+const paintMessages = {
+  select:'', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
+  erase:'이미지 레이어를 선택한 뒤 지울 부분을 드래그하세요.',
+  crop:'선택한 레이어에서 남길 영역을 드래그하세요.',
+  fill:'선택한 레이어에서 같은 색으로 이어진 영역을 클릭하세요.',
+  picker:'캔버스에서 가져올 색을 클릭하세요.'
+};
+function chooseTool(tool) {
+  paintTool = tool;
+  stage.dataset.tool = tool;
+  for (const button of paintButtons) button.setAttribute('aria-pressed',button.dataset.tool === tool);
+  notify(paintMessages[tool]);
+  render();
+}
+for (const button of paintButtons) button.onclick = () => chooseTool(button.dataset.tool);
+for (const [name,color] of [['검정','#000000'],['흰색','#ffffff'],['빨강','#e63946'],['노랑','#ffca28'],['초록','#279747'],['파랑','#335bea']]) {
+  const swatch = document.createElement('button');
+  swatch.type = 'button';
+  swatch.className = 'swatch';
+  swatch.title = name;
+  swatch.setAttribute('aria-label',name);
+  swatch.style.setProperty('--swatch',color);
+  swatch.onclick = () => {
+    $('paintColor').value = color;
+    if (paintTool === 'select' && selected()?.kind) {
+      $('elementColor').value = color;
+      $('elementColor').onchange();
+    }
+  };
+  $('colors').append(swatch);
+}
+
+function raster(width,height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
+function layerRaster(layer) {
+  const image = stage.querySelector('.layer[data-id="'+layer.id+'"]');
+  const output = raster(layer.w,layer.h);
+  const ctx = output.getContext('2d',{willReadFrequently:true});
+  if (layer.kind) paintElement(ctx,layer);
+  else {
+    if (!image?.complete || !image.naturalWidth) throw new Error('이미지를 불러오는 중입니다.');
+    ctx.drawImage(image,0,0,layer.w,layer.h);
+  }
+  return output;
+}
+function imagePatch(canvas) {
+  const src = canvas.toDataURL('image/png');
+  if (!src.startsWith('data:image/png')) throw new Error('이미지 크기가 너무 큽니다.');
+  return {src,kind:undefined,w:canvas.width,h:canvas.height};
+}
+function saveRaster(layer, canvas, position={}) {
+  const patch = {...imagePatch(canvas),...position};
+  edit(() => Object.assign(layer,patch));
+}
+function addRaster(canvas,x,y,name) {
+  const patch = imagePatch(canvas);
+  edit(() => {
+    const id = nextId++;
+    state.layers.push({...patch,id,x,y,name:name+' '+id,visible:true});
+    state.selected = id;
+  });
+}
+function point(event) {
+  const rect = stage.getBoundingClientRect();
+  return {x:clamp((event.clientX-rect.left)/scale,0,state.width),
+    y:clamp((event.clientY-rect.top)/scale,0,state.height)};
+}
+function drawStroke(drag, to) {
+  const {ctx,previous,layer} = drag;
+  const x = layer?.x ?? 0, y = layer?.y ?? 0;
+  ctx.beginPath();
+  ctx.moveTo(previous.x-x,previous.y-y);
+  ctx.lineTo(to.x-x,to.y-y);
+  ctx.stroke();
+  if (previous.x === to.x && previous.y === to.y) {
+    ctx.beginPath();
+    ctx.arc(to.x-x,to.y-y,ctx.lineWidth/2,0,Math.PI*2);
+    ctx.fill();
+  }
+  drag.bounds.left = Math.min(drag.bounds.left,to.x);
+  drag.bounds.top = Math.min(drag.bounds.top,to.y);
+  drag.bounds.right = Math.max(drag.bounds.right,to.x);
+  drag.bounds.bottom = Math.max(drag.bounds.bottom,to.y);
+  drag.previous = to;
+}
+function startPaint(event) {
+  if (event.button !== 0 || paintDrag || gesture || canvasDrag || event.target === $('emptyImport')) return;
+  const at = point(event);
+  let layer = selected();
+  if (['fill','erase','crop'].includes(paintTool) && !layer?.visible) {
+    const id = Number(event.target.dataset.id);
+    layer = state.layers.find(item => item.id === id);
+    if (layer) state.selected = layer.id;
+  }
+  if (['erase','crop'].includes(paintTool) && (!layer?.visible || layer.kind)) {
+    notify('이미지 레이어를 먼저 선택하세요.');
+    return;
+  }
+  try {
+    if (paintTool === 'picker') {pickColor(at);return;}
+    if (paintTool === 'fill') {fillAt(layer?.visible ? layer : null,at);return;}
+    event.preventDefault();
+    stage.setPointerCapture(event.pointerId);
+    if (paintTool === 'crop') {
+      const preview = document.createElement('div');
+      preview.className = 'crop-preview';
+      stage.append(preview);
+      paintDrag = {pointer:event.pointerId,tool:paintTool,preview,layer,start:at,previous:at};
+      movePaint(event);
+      return;
+    }
+    const erasing = paintTool === 'erase';
+    const canvas = erasing ? layerRaster(layer) : raster(state.width,state.height);
+    const ctx = canvas.getContext('2d');
+    ctx.lineWidth = paintTool === 'pencil' ? 1 : clamp($('paintWidth').valueAsNumber || 8,1,100);
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.fillStyle = ctx.strokeStyle = $('paintColor').value;
+    if (erasing) ctx.globalCompositeOperation = 'destination-out';
+    canvas.className = erasing ? 'paint-preview':'paint-preview new-stroke';
+    place(canvas,erasing ? layer : {x:0,y:0,w:state.width,h:state.height});
+    const original = erasing ? stage.querySelector('.layer[data-id="'+layer.id+'"]') : null;
+    if (original) {
+      original.style.visibility = 'hidden';
+      stage.insertBefore(canvas,original);
+    } else stage.append(canvas);
+    paintDrag = {pointer:event.pointerId,tool:paintTool,canvas,ctx,preview:canvas,layer:erasing?layer:null,original,
+      previous:at,bounds:{left:at.x,top:at.y,right:at.x,bottom:at.y}};
+    drawStroke(paintDrag,at);
+  } catch (error) {
+    if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+    notify(error.message);
+  }
+}
+function cropBounds(drag,to) {
+  const {start,layer} = drag;
+  const left = Math.max(layer.x,Math.floor(Math.min(start.x,to.x)));
+  const top = Math.max(layer.y,Math.floor(Math.min(start.y,to.y)));
+  const right = Math.min(layer.x+layer.w,Math.ceil(Math.max(start.x,to.x)));
+  const bottom = Math.min(layer.y+layer.h,Math.ceil(Math.max(start.y,to.y)));
+  return {x:left,y:top,w:Math.max(0,right-left),h:Math.max(0,bottom-top)};
+}
+function movePaint(event) {
+  const drag = paintDrag;
+  if (drag.pointer !== event.pointerId) return;
+  const at = point(event);
+  if (drag.tool === 'crop') {
+    drag.previous = at;
+    place(drag.preview,cropBounds(drag,at));
+  } else drawStroke(drag,at);
+}
+function endPaint(event) {
+  const drag = paintDrag;
+  if (drag.pointer !== event.pointerId) return;
+  if (event.type === 'pointerup') movePaint(event);
+  paintDrag = null;
+  drag.preview.remove();
+  if (drag.original) drag.original.style.visibility = '';
+  if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+  if (event.type !== 'pointerup') {render();return;}
+  try {
+    if (drag.tool === 'crop') {
+      const {x,y,w,h} = cropBounds(drag,drag.previous);
+      if (w<2 || h<2) return;
+      const canvas = raster(w,h);
+      canvas.getContext('2d').drawImage(layerRaster(drag.layer),x-drag.layer.x,y-drag.layer.y,w,h,0,0,w,h);
+      saveRaster(drag.layer,canvas,{x,y});
+      chooseTool('select');
+    } else if (drag.layer) {
+      saveRaster(drag.layer,drag.canvas);
+    } else {
+      const {left,top,right,bottom} = drag.bounds;
+      const padding = Math.ceil(drag.ctx.lineWidth/2)+1;
+      const x = Math.max(0,Math.floor(left)-padding), y = Math.max(0,Math.floor(top)-padding);
+      const w = Math.max(1,Math.min(state.width,Math.ceil(right)+padding)-x);
+      const h = Math.max(1,Math.min(state.height,Math.ceil(bottom)+padding)-y);
+      const canvas = raster(w,h);
+      canvas.getContext('2d').drawImage(drag.canvas,x,y,w,h,0,0,w,h);
+      addRaster(canvas,x,y,drag.tool === 'pencil' ? '연필':'브러시');
+    }
+  } catch (error) {notify(error.message);}
+}
+function hexColor(values) {
+  return '#'+[...values].slice(0,3).map(value => value.toString(16).padStart(2,'0')).join('');
+}
+function pickColor(at) {
+  const sample = raster(1,1), ctx = sample.getContext('2d',{willReadFrequently:true});
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,1,1);
+  for (const layer of state.layers) {
+    if (!layer.visible || at.x<layer.x || at.y<layer.y || at.x>=layer.x+layer.w || at.y>=layer.y+layer.h) continue;
+    ctx.drawImage(layerRaster(layer),layer.x-Math.floor(at.x),layer.y-Math.floor(at.y));
+  }
+  const color = hexColor(ctx.getImageData(0,0,1,1).data);
+  $('paintColor').value = color;
+  notify('선택한 색상 '+color);
+}
+function fillAt(layer,at) {
+  if (layer?.kind) {notify('도형과 텍스트는 오른쪽 색상 입력에서 수정하세요.');return;}
+  const x = Math.floor(at.x)-(layer?.x ?? 0), y = Math.floor(at.y)-(layer?.y ?? 0);
+  const canvas = layer ? layerRaster(layer) : raster(state.width,state.height);
+  const {width,height} = canvas;
+  if (x<0 || y<0 || x>=width || y>=height) return;
+  const ctx = canvas.getContext('2d',{willReadFrequently:true});
+  const pixels = ctx.getImageData(0,0,width,height);
+  const data = pixels.data;
+  const color = $('paintColor').value;
+  const replacement = [1,3,5].map(index => parseInt(color.slice(index,index+2),16)).concat(255);
+  const offset = (y*width+x)*4;
+  const target = Array.from(data.slice(offset,offset+4));
+  if (target.every((value,index) => value === replacement[index])) return;
+  function matches(index) {
+    const i = index*4;
+    return data[i] === target[0] && data[i+1] === target[1] && data[i+2] === target[2] && data[i+3] === target[3];
+  }
+  const pending = [y*width+x];
+  while (pending.length) {
+    const seed = pending.pop();
+    if (!matches(seed)) continue;
+    const row = Math.floor(seed/width);
+    const min = row*width, max = min+width-1;
+    let left=seed, right=seed;
+    while (left>min && matches(left-1)) left--;
+    while (right<max && matches(right+1)) right++;
+    for (let index=left;index<=right;index++) {
+      data.set(replacement,index*4);
+      for (const delta of [-width,width]) {
+        const neighbor=index+delta;
+        if (neighbor>=0 && neighbor<width*height && matches(neighbor) &&
+            (index===left || !matches(neighbor-1))) pending.push(neighbor);
+      }
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  if (layer) saveRaster(layer,canvas);
+  else addRaster(canvas,0,0,'채우기');
+}
+function transformImage(operation) {
+  const layer = selected();
+  if (!layer?.visible || layer.kind) {notify('이미지 레이어를 선택하세요.');return;}
+  try {
+    const input = stage.querySelector('.layer[data-id="'+layer.id+'"]');
+    if (!input?.complete || !input.naturalWidth) throw new Error('이미지를 불러오는 중입니다.');
+    const rotate = operation === 'rotateLeft' || operation === 'rotateRight';
+    const output = raster(rotate ? input.naturalHeight : input.naturalWidth,rotate ? input.naturalWidth : input.naturalHeight);
+    const ctx = output.getContext('2d');
+    ctx.translate(output.width/2,output.height/2);
+    if (rotate) ctx.rotate(operation === 'rotateRight' ? Math.PI/2 : -Math.PI/2);
+    else ctx.scale(operation === 'flipX' ? -1:1,operation === 'flipY' ? -1:1);
+    ctx.drawImage(input,-input.naturalWidth/2,-input.naturalHeight/2);
+    saveRaster(layer,output,{w:rotate ? layer.h:layer.w,h:rotate ? layer.w:layer.h});
+  } catch (error) {notify(error.message);}
+}
+for (const id of ['rotateLeft','rotateRight','flipX','flipY']) $(id).onclick = () => transformImage(id);
+
 render();
 </script>
 </body>
