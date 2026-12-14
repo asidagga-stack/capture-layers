@@ -14,6 +14,7 @@
 .paint-ribbon{display:flex;align-items:stretch;gap:0;overflow:auto;max-width:100%;background:#f7f9fd;border-bottom:1px solid #d9dfea;padding:7px 12px}.paint-group{flex:none;min-width:0;padding:0 11px;border-right:1px solid #d9dfea;display:grid;gap:5px}.paint-group:last-child{border:0}.paint-group small{text-align:center;color:#526075;font-size:12px}.paint-group div{display:flex;gap:5px;align-items:center}.paint-group button{padding:6px 8px}.paint-group button[aria-pressed=true]{background:#e5edff;border-color:#7291ef;color:#1a3caa}.paint-group input[type=number]{width:56px;padding:4px}.paint-group input[type=color]{width:34px;height:30px;padding:2px}.paint-preview{position:absolute;inset:0;pointer-events:none}.paint-preview.new-stroke{z-index:2}.swatch{min-width:22px;width:22px;height:22px;padding:0!important;background:var(--swatch);border-color:#aab5c8}.swatch:hover:not(:disabled){background:var(--swatch);outline:2px solid #335bea}.crop-preview{position:absolute;border:1px dashed #335bea;background:#6688ff22;pointer-events:none;z-index:3}body{grid-template-rows:auto auto minmax(0,1fr)}.stage[data-tool]:not([data-tool=select]),.stage[data-tool]:not([data-tool=select]) .layer{cursor:crosshair}
 .paint-ribbon{align-items:stretch;padding:6px 10px;background:#f3f6fc}.paint-group{padding:0 9px;grid-template-rows:1fr auto}.paint-group button{padding:4px 8px;font-size:13px;min-height:27px}.paint-group .ribbon-stack,.paint-group .ribbon-pairs,.paint-group .ribbon-tools,.paint-group .shape-tiles,.paint-group .swatch-grid{display:grid;align-content:center;gap:3px}.ribbon-pairs{grid-template-columns:repeat(2,1fr)}.ribbon-tools{grid-template-columns:repeat(3,1fr)}.paint-group .shape-tiles{grid-template-columns:repeat(4,32px)}.shape-tiles button{font-size:19px;line-height:1;padding:4px}.ribbon-stack label,.ribbon-colors label{display:grid;justify-items:center;gap:4px;font-size:12px}.ribbon-colors input[type=color]{height:32px}.paint-group .swatch-grid{grid-template-columns:repeat(8,19px)}.swatch-grid .swatch{width:19px;min-width:19px;height:19px;min-height:19px;border-radius:3px}.paint-group small{font-weight:600}
 .rotate-handle{position:absolute;left:50%;top:-27px;transform:translateX(-50%);pointer-events:auto;width:23px;height:23px;padding:0;cursor:grab;color:#2547c7;border:1px solid #335bea;font-size:17px}.rotate-handle:active{cursor:grabbing}.zoom-controls{position:relative;white-space:nowrap}.zoom-pop[open] .zoom-popup{position:absolute;bottom:calc(100% + 8px);right:0;background:white;border:1px solid #d9dfea;border-radius:9px;padding:9px;box-shadow:0 4px 16px #20293835;display:grid;justify-items:center;gap:6px;z-index:10}.zoom-popup input{writing-mode:vertical-lr;direction:rtl;width:24px;height:110px}.zoom-pop summary{cursor:pointer}.palette-pop summary,.width-pop summary{cursor:pointer;padding:5px;border:1px solid #d9dfea;border-radius:6px;background:white}.tool-popup{position:fixed;z-index:12;background:white;border:1px solid #cdd7e8;border-radius:9px;padding:9px;box-shadow:0 8px 26px #20293840;max-height:70vh;overflow:auto}.paint-group .tool-popup{display:block}.tool-popup .popup-grid{display:grid;grid-template-columns:repeat(7,34px);gap:4px;margin-bottom:7px}.tool-popup strong{display:block;font-size:13px;margin:5px 0}.tool-popup .width-sample{display:flex;align-items:center;justify-content:space-between;width:145px;gap:12px}.width-sample i{width:78px;background:#26354c}.paint-group .quick-effects{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.paint-group .effect-controls{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:3px 7px;align-items:center}.paint-group .effect-tools{display:grid;gap:3px;grid-row:1/3}.paint-group .effect-shapes{display:flex;gap:3px}.effect-strength{grid-column:2;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 5px;font-size:12px}.effect-strength input{grid-column:1/-1;width:100%;min-width:85px;margin:0}.effect-strength output{text-align:right}.crop-preview.round-region{border-radius:50%}.element-controls .text-palette{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.text-palette .swatch{width:100%;min-width:0;height:22px}.text-palette .swatch[aria-pressed=true]{outline:2px solid #335bea;outline-offset:1px}.popup-grid canvas{display:block;margin:auto;pointer-events:none}
 </style>
 </head>
 <body>
@@ -43,8 +44,18 @@
   <section class="paint-group"><div class="ribbon-colors">
     <label><input id="paintColor" type="color" value="#202938">색 편집</label><div id="colors" class="swatch-grid"></div>
   </div><small>색</small></section>
-  <section class="paint-group"><div class="quick-effects">
-    <button data-tool="mosaic" aria-pressed="false">모자이크</button><button data-tool="blur" aria-pressed="false">흐리게</button>
+  <section class="paint-group"><div class="effect-controls">
+    <div class="effect-tools">
+      <button data-tool="mosaic" aria-pressed="false">모자이크</button>
+      <button data-tool="blur" aria-pressed="false">흐리게</button>
+    </div>
+    <div class="effect-shapes" role="group" aria-label="효과 영역 모양">
+      <button type="button" data-region="rect" aria-pressed="true" aria-label="네모 영역" title="네모 영역">□</button>
+      <button type="button" data-region="round" aria-pressed="false" aria-label="동그라미 영역" title="동그라미 영역">○</button>
+    </div>
+    <label class="effect-strength"><span>강도</span><output id="effectValue" for="effectStrength">12 px</output>
+      <input id="effectStrength" type="range" min="2" max="48" value="12" aria-label="모자이크 강도">
+    </label>
   </div><small>효과</small></section>
 </nav>
 <div id="stampOptions" class="tool-popup" hidden></div>
@@ -74,6 +85,7 @@
       </div><label class="check"><input id="ratio" type="checkbox" checked> 가로세로 비율 유지</label></fieldset>
       <form id="elementControls" class="element-controls" hidden>
         <label><span id="colorLabel">색상</span> <input id="elementColor" type="color"></label>
+        <div id="textPalette" class="text-palette" role="group" aria-label="자주 쓰는 글자 색상" hidden></div>
         <label id="fillControl" class="check"><input id="filled" type="checkbox"> 도형 채우기</label>
         <label id="strokeControl">선 굵기 (px) <input id="stroke" type="number" min="1" max="100" value="4"></label>
         <label id="textControl">텍스트 내용<textarea id="textContent" rows="3" maxlength="2000"></textarea></label>
@@ -95,7 +107,7 @@ const stage = $('stage'), frame = $('frame'), viewport = $('viewport');
 const fields = ['x','y','w','h'];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const dimension = value => clamp(Math.round(value), 1, 8192);
-let state = {width:1200,height:800,layers:[],selected:null};
+let state = {width:1550,height:845,layers:[],selected:null};
 let zoomScale = null;
 let scale = 1, gesture = null, canvasDrag = null, nextId = 1;
 const past = [], future = [];
@@ -144,7 +156,10 @@ const extraShapes = {
   heptagon:['칠각형','⬡'],octagon:['팔각형','🛑'],star:['별','☆'],star6:['육각 별','✡'],
   star8:['팔각 별','✴'],doubleArrow:['양방향 화살표','↔'],curve:['곡선','∿'],
   curveArrow:['곡선 화살표','⤴'],curveDouble:['양방향 곡선 화살표','⤧'],
-  highlight:['강조 상자','▧'],plusCircle:['원형 더하기','⊕']
+  polygon:['다각형','⌑'],rightTriangle:['직각 삼각형','◿'],blockRight:['오른쪽 블록 화살표','⇨'],
+  blockLeft:['왼쪽 블록 화살표','⇦'],blockUp:['위쪽 블록 화살표','⇧'],blockDown:['아래쪽 블록 화살표','⇩'],
+  star4:['네 꼭짓점 별','✧'],rectBubble:['사각 말풍선','▣'],cloudBubble:['구름 말풍선','☁'],
+  heart:['하트','♡'],lightning:['번개','ϟ'],highlight:['강조 상자','▧'],plusCircle:['원형 더하기','⊕']
 };
 const lineShapes = ['line','arrow','doubleArrow','curve','curveArrow','curveDouble'];
 const stampGroups = [
@@ -168,6 +183,44 @@ for (const [key,{mark}] of Object.entries(stampDefs)) {
 }
 const fillableShapes = Object.keys(shapeNames).filter(shape => !lineShapes.includes(shape) && !shape.startsWith('stamp-'));
 
+const blockArrow = [[0,.28],[.57,.28],[.57,0],[1,.5],[.57,1],[.57,.72],[0,.72]];
+const shapePoints = {
+  polygon:[[.23,0],[.77,0],[.62,.48],[1,.48],[1,1],[0,1]],
+  rightTriangle:[[0,0],[1,1],[0,1]],
+  blockRight:blockArrow,
+  blockLeft:blockArrow.map(([x,y])=>[1-x,y]),
+  blockUp:blockArrow.map(([x,y])=>[y,1-x]),
+  blockDown:blockArrow.map(([x,y])=>[y,x]),
+  lightning:[[.45,0],[.1,.42],[.43,.42],[.27,.65],[1,1],[.6,.47],[.82,.47]]
+};
+function traceCallout(ctx, shape, inset, w, h, endX, endY) {
+  if (shape === 'rectBubble') {
+    ctx.moveTo(w*.18,inset);
+    ctx.lineTo(w*.82,inset);
+    ctx.quadraticCurveTo(endX,inset,endX,h*.18);
+    ctx.lineTo(endX,h*.64);
+    ctx.quadraticCurveTo(endX,h*.79,w*.82,h*.79);
+    ctx.lineTo(w*.39,h*.79);
+    ctx.lineTo(w*.23,endY);
+    ctx.lineTo(w*.23,h*.79);
+    ctx.lineTo(w*.18,h*.79);
+    ctx.quadraticCurveTo(inset,h*.79,inset,h*.64);
+    ctx.lineTo(inset,h*.18);
+    ctx.quadraticCurveTo(inset,inset,w*.18,inset);
+  } else {
+    ctx.moveTo(w*.24,h*.76);
+    ctx.bezierCurveTo(w*.1,h*.83,inset,h*.68,w*.09,h*.54);
+    ctx.bezierCurveTo(inset,h*.39,w*.07,h*.22,w*.23,h*.24);
+    ctx.bezierCurveTo(w*.2,inset,w*.42,inset,w*.5,h*.12);
+    ctx.bezierCurveTo(w*.6,inset,w*.76,inset,w*.78,h*.22);
+    ctx.bezierCurveTo(endX,h*.16,endX,h*.37,w*.91,h*.43);
+    ctx.bezierCurveTo(endX,h*.51,endX,h*.7,w*.84,h*.71);
+    ctx.bezierCurveTo(w*.8,h*.85,w*.61,h*.9,w*.53,h*.8);
+    ctx.quadraticCurveTo(w*.39,h*.85,w*.33,h*.8);
+    ctx.lineTo(w*.18,endY);
+  }
+  ctx.closePath();
+}
 function paintElement(ctx, layer) {
   const {w,h,color} = layer;
   ctx.fillStyle = ctx.strokeStyle = color;
@@ -239,6 +292,22 @@ function paintElement(ctx, layer) {
     if (layer.shape === 'diamond') ctx.lineTo(w/2,endY);
     ctx.lineTo(inset,layer.shape === 'triangle' ? endY:h/2);
     ctx.closePath();
+  } else if (Object.hasOwn(shapePoints,layer.shape)) {
+    for (const [index,[x,y]] of shapePoints[layer.shape].entries()) {
+      const px = inset+x*(w-thickness), py = inset+y*(h-thickness);
+      if (index) ctx.lineTo(px,py);
+      else ctx.moveTo(px,py);
+    }
+    ctx.closePath();
+  } else if (layer.shape === 'rectBubble' || layer.shape === 'cloudBubble') {
+    traceCallout(ctx,layer.shape,inset,w,h,endX,endY);
+  } else if (layer.shape === 'heart') {
+    ctx.moveTo(w/2,endY);
+    ctx.bezierCurveTo(w*.33,h*.83,inset,h*.57,inset,h*.32);
+    ctx.bezierCurveTo(inset,inset,w*.33,inset,w/2,h*.22);
+    ctx.bezierCurveTo(w*.67,inset,endX,inset,endX,h*.32);
+    ctx.bezierCurveTo(endX,h*.57,w*.67,h*.83,w/2,endY);
+    ctx.closePath();
   } else if (layer.shape === 'bubble') {
     ctx.moveTo(w*.38,h*.78);
     ctx.bezierCurveTo(-w*.12,h*.73,0,inset,w*.48,inset);
@@ -251,7 +320,7 @@ function paintElement(ctx, layer) {
     ctx.fillRect(inset,inset,w-thickness,h-thickness);
     return;
   } else if (!lineShapes.includes(layer.shape)) {
-    const sides = {pentagon:5,hexagon:6,heptagon:7,octagon:8,star:5,star6:6,star8:8}[layer.shape];
+    const sides = {pentagon:5,hexagon:6,heptagon:7,octagon:8,star4:4,star:5,star6:6,star8:8}[layer.shape];
     const star = layer.shape.startsWith('star');
     const count = sides*(star?2:1);
     for (let index=0;index<count;index++) {
@@ -367,6 +436,8 @@ function render() {
     const isText = layer.kind === 'text';
     $('colorLabel').textContent = isText ? '글자 색상' : '도형 색상';
     $('elementColor').value = layer.color;
+    $('textPalette').hidden = !isText;
+    for (const swatch of $('textPalette').children) swatch.setAttribute('aria-pressed',swatch.dataset.color === layer.color.toLowerCase());
     $('fillControl').hidden = isText || !fillableShapes.includes(layer.shape);
     $('strokeControl').hidden = isText;
     $('filled').checked = layer.filled ?? false;
@@ -444,8 +515,14 @@ function buildTileGroup(panel,title,items) {
     const button = document.createElement('button');
     button.title = name;
     button.setAttribute('aria-label',name+' 추가');
-    button.textContent = shapeMarks[shape];
-    if (shape.startsWith('stamp-')) button.style.color = stampDefs[shape.slice(6)].color;
+    if (shape.startsWith('stamp-')) {
+      button.textContent = shapeMarks[shape];
+      button.style.color = stampDefs[shape.slice(6)].color;
+    } else {
+      const icon = raster(21,19);
+      paintElement(icon.getContext('2d'),{kind:'shape',shape,w:21,h:19,stroke:1.6,color:'#254366',filled:false});
+      button.append(icon);
+    }
     button.onclick = () => {closePopup();addElement('shape',shape);};
     grid.append(button);
   }
@@ -1032,7 +1109,31 @@ const paintMessages = {
   fill:'선택한 레이어에서 같은 색으로 이어진 영역을 클릭하세요.',
   picker:'캔버스에서 가져올 색을 클릭하세요.'
 };
+const effectStrengths = {mosaic:12,blur:8};
+let effectTool = 'mosaic';
+let effectRegion = 'rect';
+function syncEffectStrength() {
+  const input = $('effectStrength');
+  input.min = effectTool === 'blur' ? 1:2;
+  input.max = effectTool === 'blur' ? 32:48;
+  input.value = effectStrengths[effectTool];
+  input.setAttribute('aria-label',(effectTool === 'blur' ? '흐리게':'모자이크')+' 강도');
+  $('effectValue').textContent = input.value+' px';
+}
+$('effectStrength').oninput = event => {
+  effectStrengths[effectTool] = Number(event.target.value);
+  $('effectValue').textContent = event.target.value+' px';
+};
+const regionButtons = [...document.querySelectorAll('[data-region]')];
+for (const button of regionButtons) button.onclick = () => {
+  effectRegion = button.dataset.region;
+  for (const option of regionButtons) option.setAttribute('aria-pressed',option.dataset.region === effectRegion);
+};
 function chooseTool(tool) {
+  if (Object.hasOwn(effectStrengths,tool)) {
+    effectTool = tool;
+    syncEffectStrength();
+  }
   paintTool = tool;
   stage.dataset.tool = tool;
   for (const button of paintButtons) button.setAttribute('aria-pressed',button.dataset.tool === tool);
@@ -1040,21 +1141,31 @@ function chooseTool(tool) {
   render();
 }
 for (const button of paintButtons) button.onclick = () => chooseTool(button.dataset.tool);
-for (const [name,color] of [['검정','#000000'],['회색','#737985'],['빨강','#e63946'],['주황','#ff891c'],['노랑','#ffca28'],['초록','#279747'],['파랑','#335bea'],['보라','#8549be'],['흰색','#ffffff'],['연회색','#c9ced9'],['분홍','#f58cab'],['베이지','#ecc49c'],['연노랑','#fff0a8'],['연두','#a8d959'],['하늘','#80caff'],['연보라','#c2a4e1']]) {
+const swatchColors = [['검정','#000000'],['회색','#737985'],['빨강','#e63946'],['주황','#ff891c'],['노랑','#ffca28'],['초록','#279747'],['파랑','#335bea'],['보라','#8549be'],['흰색','#ffffff'],['연회색','#c9ced9'],['분홍','#f58cab'],['베이지','#ecc49c'],['연노랑','#fff0a8'],['연두','#a8d959'],['하늘','#80caff'],['연보라','#c2a4e1']];
+function makeSwatch(name,color,apply) {
   const swatch = document.createElement('button');
   swatch.type = 'button';
   swatch.className = 'swatch';
   swatch.title = name;
   swatch.setAttribute('aria-label',name);
+  swatch.dataset.color = color;
   swatch.style.setProperty('--swatch',color);
-  swatch.onclick = () => {
+  swatch.onclick = apply;
+  return swatch;
+}
+for (const [name,color] of swatchColors) {
+  $('colors').append(makeSwatch(name,color,() => {
     $('paintColor').value = color;
     if (paintTool === 'select' && selected()?.kind) {
       $('elementColor').value = color;
       $('elementColor').onchange();
     }
-  };
-  $('colors').append(swatch);
+  }));
+  $('textPalette').append(makeSwatch(name,color,() => {
+    if (selected()?.kind !== 'text') return;
+    $('elementColor').value = color;
+    $('elementColor').onchange();
+  }));
 }
 
 function raster(width,height) {
@@ -1134,10 +1245,12 @@ function startPaint(event) {
     stage.setPointerCapture(event.pointerId);
     if (['crop','mosaic','blur'].includes(paintTool)) {
       const preview = document.createElement('div');
-      preview.className = 'crop-preview';
+      const round = paintTool !== 'crop' && effectRegion === 'round';
+      preview.className = round ? 'crop-preview round-region':'crop-preview';
       stage.append(preview);
       paintDrag = {pointer:event.pointerId,tool:paintTool,preview,
-        layer:paintTool === 'crop' ? layer : null,start:at,previous:at};
+        layer:paintTool === 'crop' ? layer : null,start:at,previous:at,
+        round,strength:effectStrengths[paintTool]};
       movePaint(event);
       return;
     }
@@ -1218,7 +1331,7 @@ function applyAreaEffect(drag) {
   const {x,y,w,h} = cropBounds(drag,drag.previous);
   if (w<2 || h<2) return;
   // Sample nearby pixels as well so blur stays smooth at the region boundary.
-  const padding = drag.tool === 'blur' ? 24 : 0;
+  const padding = drag.tool === 'blur' ? drag.strength*3 : 0;
   const source = raster(w+padding*2,h+padding*2);
   const sourceContext = source.getContext('2d');
   sourceContext.fillStyle = '#fff';
@@ -1237,11 +1350,16 @@ function applyAreaEffect(drag) {
   }
   const output = raster(w,h);
   const context = output.getContext('2d');
+  if (drag.round) {
+    context.beginPath();
+    context.ellipse(w/2,h/2,w/2,h/2,0,0,2*Math.PI);
+    context.clip();
+  }
   if (drag.tool === 'blur') {
-    context.filter = 'blur(8px)';
+    context.filter = 'blur('+drag.strength+'px)';
     context.drawImage(source,-padding,-padding);
   } else {
-    const reduced = raster(Math.max(1,Math.ceil(w/12)),Math.max(1,Math.ceil(h/12)));
+    const reduced = raster(Math.max(1,Math.ceil(w/drag.strength)),Math.max(1,Math.ceil(h/drag.strength)));
     reduced.getContext('2d').drawImage(source,0,0,reduced.width,reduced.height);
     context.imageSmoothingEnabled = false;
     context.drawImage(reduced,0,0,w,h);
