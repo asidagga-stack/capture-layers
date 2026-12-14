@@ -1088,6 +1088,18 @@ canvasResize.onkeydown = event => {
   const [dx,dy] = movement[event.key];
   resizeCanvas(state.width+dx,state.height+dy);
 };
+let lastDownloadStamp = '';
+let downloadSequence = 0;
+function datedFilename(prefix,extension,now = new Date()) {
+  const pad = value => String(value).padStart(2,'0');
+  const day = now.getFullYear()+pad(now.getMonth()+1)+pad(now.getDate());
+  const time = pad(now.getHours())+pad(now.getMinutes())+pad(now.getSeconds());
+  const stamp = day+'_'+time;
+  downloadSequence = stamp === lastDownloadStamp ? downloadSequence+1 : 1;
+  lastDownloadStamp = stamp;
+  const suffix = downloadSequence > 1 ? '_'+downloadSequence : '';
+  return prefix+'_'+stamp+suffix+'.'+extension;
+}
 function download(blob,name) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -1100,7 +1112,8 @@ function download(blob,name) {
 }
 $('save').onclick = () => {
   applyText();
-  download(new Blob([JSON.stringify({...state,format:state.layers.some(layer => layer.kind) ? 'capture-layers-v2' : 'capture-layers-v1'})],{type:'application/json'}),'capture-layers.json');
+  const filename = datedFilename('capture-layers','json');
+  download(new Blob([JSON.stringify({...state,format:state.layers.some(layer => layer.kind) ? 'capture-layers-v2' : 'capture-layers-v1'})],{type:'application/json'}),filename);
   notify('작업 파일을 다운로드했습니다.');
 };
 $('open').onclick = () => $('project').click();
@@ -1173,7 +1186,7 @@ $('png').onclick = async () => {
     });
     const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
     if (!blob) throw new Error();
-    download(blob,'capture.png');
+    download(blob,datedFilename('capture','png'));
     notify('PNG를 다운로드했습니다. 레이어를 다시 수정하려면 레이어 저장 (JSON)을 사용하세요.');
   } catch {notify('PNG를 만들 수 없습니다. 캔버스 크기를 줄여 다시 시도하세요.');}
   finally {button.disabled = false;}
