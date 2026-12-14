@@ -8,15 +8,17 @@
 :root{font-family:Inter,"Malgun Gothic",system-ui,sans-serif;color:#202938;background:#edf0f5;accent-color:#335bea}
 *{box-sizing:border-box}body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}button,input,select{font:inherit}button{cursor:pointer;background:white;color:inherit;border:1px solid #d9dfea;border-radius:8px;padding:8px 11px;font-size:14px}button:hover:not(:disabled){background:#edf2ff;border-color:#9fb1ff}button:disabled{opacity:.4;cursor:default}button.primary{background:#335bea;color:white;border-color:#335bea}button.primary:hover{background:#2547c7}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px;background:white;border-bottom:1px solid #d9dfea}.brand{display:flex;align-items:center;gap:10px;margin-right:18px;font-weight:750}.logo{background:#335bea;color:white;padding:5px 8px;border-radius:8px}.spacer{flex:1}.layout{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 296px}.workspace{min-width:0;min-height:0;display:grid;grid-template-rows:1fr auto}.viewport{overflow:auto;display:flex;padding:24px;position:relative}.viewport.over{outline:3px solid #335bea;outline-offset:-3px}.stage{position:relative;margin:auto;flex:none;background:white;box-shadow:0 3px 18px #29364c24;overflow:hidden;touch-action:none}.layer{position:absolute;display:block;user-select:none;-webkit-user-drag:none;cursor:move}.frame{position:absolute;pointer-events:none;border:2px solid #335bea}.handle{position:absolute;pointer-events:auto;width:14px;height:14px;background:white;border:2px solid #335bea;border-radius:3px;padding:0;transform:translate(-50%,-50%)}.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#526075;padding:12px}.empty strong{font-size:clamp(15px,2.5vw,22px);color:#202938}.empty p{font-size:14px;line-height:1.5}.empty button{justify-self:center}.status{display:flex;gap:12px;align-items:center;padding:8px 16px;background:#f9faff;border-top:1px solid #d9dfea;font-size:13px;min-height:44px}.status span:first-child{flex:1}.status select{max-width:100px}.sidebar{min-height:0;overflow:auto;background:#fbfcff;border-left:1px solid #d9dfea}.section{padding:15px 14px;border-bottom:1px solid #e2e6ee}h2{font-size:15px;margin:0 0 11px}.count{font-size:13px;color:#5b6879;margin-left:5px}.row{display:flex;gap:5px;align-items:center;margin-bottom:5px;padding:4px;border:1px solid #e0e5ef;border-radius:8px;background:white}.row.active{background:#eaf0ff;border-color:#9eb1ff}.row .name{flex:1;display:flex;gap:8px;align-items:center;min-width:0;background:none;border:0;text-align:left;padding:4px}.row .name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thumb{width:29px;height:25px;object-fit:contain;background:#e9edf4;border-radius:3px}.row .eye{padding:5px 7px}.actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.actions button{padding:6px 8px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fields label{display:grid;gap:4px;font-size:13px;color:#475569}.fields input{min-width:0;width:100%;border:1px solid #ccd5e4;border-radius:7px;padding:7px;background:white;color:#202938}.check{display:flex;align-items:center;gap:5px;font-size:13px;margin-top:9px}.hint{font-size:13px;color:#5b6879;margin:0;line-height:1.5}fieldset{border:0;padding:0;margin:0;min-width:0}fieldset:disabled{opacity:.52}kbd{font:inherit;background:#edf1f8;padding:2px 5px;border-radius:4px;white-space:nowrap}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #335bea;outline-offset:2px}[hidden]{display:none!important}
 @media(max-width:680px){.layout{grid-template-columns:1fr;grid-template-rows:minmax(240px,1fr) minmax(125px,36vh)}.sidebar{border-left:0;border-top:1px solid #d9dfea;display:grid;grid-template-columns:1fr 1fr}.section{padding:10px}.viewport{padding:12px}.bar{padding:8px}.brand{margin-right:2px}}
+.element-controls{display:grid;gap:9px;margin-top:10px}.element-controls textarea{font:inherit;width:100%;resize:vertical;border:1px solid #ccd5e4;border-radius:7px;padding:7px}.element-controls label{font-size:13px}.element-controls input[type=color]{padding:2px;height:30px;width:45px;vertical-align:middle}.element-controls .check{margin:0}.mark{display:grid;place-items:center;flex:none;font-size:17px}.bar select{font-size:14px;border:1px solid #d9dfea;border-radius:8px;background:white;color:inherit;padding:7px}
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="brand"><span class="logo" aria-hidden="true">▱</span>캡처 레이어</div>
   <button id="paste">붙여넣기</button><button id="import">이미지 추가</button>
+  <select id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="line">직선</option><option value="arrow">화살표</option></select><button id="addShape">도형 추가</button><button id="addText">텍스트 추가</button>
   <button id="undo" title="Ctrl+Z">실행 취소</button><button id="redo" title="Ctrl+Shift+Z">다시 실행</button>
   <div class="spacer"></div>
-  <button id="open">작업 열기</button><button id="save">작업 저장</button><button class="primary" id="png">PNG 내보내기</button>
+  <button id="open">작업 열기</button><button id="save" title="레이어를 유지하는 편집용 파일">작업 저장 (JSON)</button><button class="primary" id="png" title="이미지 한 장으로 저장">PNG 내보내기</button>
 </header>
 <main class="layout">
   <div class="workspace">
@@ -29,7 +31,7 @@
     <div class="status"><span id="message" role="status"></span><span id="dimensions"></span><label>확대 <select id="zoom"><option value="fit">맞춤</option><option value=".5">50%</option><option value="1">100%</option><option value="2">200%</option></select></label></div>
   </div>
   <aside class="sidebar">
-    <section class="section"><h2>레이어 <span id="count" class="count"></span></h2><p id="noLayers" class="hint">추가한 이미지가 여기에 표시됩니다.</p><div id="list"></div>
+    <section class="section"><h2>레이어 <span id="count" class="count"></span></h2><p id="noLayers" class="hint">이미지, 도형, 텍스트가 여기에 표시됩니다.</p><div id="list"></div>
       <div class="actions"><button id="raise">앞으로</button><button id="lower">뒤로</button><button id="duplicate">복제</button><button id="remove">삭제</button></div>
     </section>
     <section class="section"><h2>선택 레이어</h2>
@@ -37,6 +39,14 @@
         <label>가로 위치 (px)<input id="x" type="number" step="1"></label><label>세로 위치 (px)<input id="y" type="number" step="1"></label>
         <label>너비 (px)<input id="w" type="number" step="1" min="1"></label><label>높이 (px)<input id="h" type="number" step="1" min="1"></label>
       </div><label class="check"><input id="ratio" type="checkbox" checked> 가로세로 비율 유지</label></fieldset>
+      <form id="elementControls" class="element-controls" hidden>
+        <label><span id="colorLabel">색상</span> <input id="elementColor" type="color"></label>
+        <label id="fillControl" class="check"><input id="filled" type="checkbox"> 도형 채우기</label>
+        <label id="strokeControl">선 굵기 (px) <input id="stroke" type="number" min="1" max="100" value="4"></label>
+        <label id="textControl">텍스트 내용<textarea id="textContent" rows="3" maxlength="2000"></textarea></label>
+        <label id="fontControl">글자 크기 (px) <input id="fontSize" type="number" min="8" max="512"></label>
+        <button id="applyText">텍스트 적용</button>
+      </form>
     </section>
     <section class="section"><h2>캔버스</h2><form id="canvasForm"><div class="fields">
       <label>너비 (px)<input id="canvasW" type="number" min="1" max="8192" required></label><label>높이 (px)<input id="canvasH" type="number" min="1" max="8192" required></label>
@@ -92,6 +102,61 @@ for (const [index,corner] of corners.entries()) {
 function place(element,layer) {
   Object.assign(element.style,{left:layer.x*scale+'px',top:layer.y*scale+'px',width:layer.w*scale+'px',height:layer.h*scale+'px'});
 }
+const shapeNames = {rect:'사각형',ellipse:'타원',line:'직선',arrow:'화살표'};
+const shapeMarks = {rect:'□',ellipse:'○',line:'╱',arrow:'↗'};
+
+function paintElement(ctx, layer) {
+  const {w,h,color} = layer;
+  ctx.fillStyle = ctx.strokeStyle = color;
+  if (layer.kind === 'text') {
+    ctx.beginPath();
+    ctx.rect(0,0,w,h);
+    ctx.clip();
+    ctx.font = layer.fontSize + 'px "Malgun Gothic", system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    const lineHeight = layer.fontSize * 1.25;
+    let y = 0;
+    for (const paragraph of layer.text.split('\n')) {
+      let line = '';
+      for (const character of paragraph) {
+        if (line && ctx.measureText(line + character).width > w) {
+          ctx.fillText(line,0,y);
+          y += lineHeight;
+          line = '';
+        }
+        line += character;
+      }
+      if (y >= h) break;
+      ctx.fillText(line,0,y);
+      y += lineHeight;
+    }
+    return;
+  }
+  const thickness = Math.min(layer.stroke,w,h);
+  const inset = thickness/2;
+  const endX = w-inset, endY = h-inset;
+  ctx.lineWidth = thickness;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (layer.shape === 'rect') ctx.rect(inset,inset,w-thickness,h-thickness);
+  else if (layer.shape === 'ellipse') ctx.ellipse(w/2,h/2,(w-thickness)/2,(h-thickness)/2,0,0,2*Math.PI);
+  else {
+    ctx.moveTo(inset,endY);
+    ctx.lineTo(endX,inset);
+    if (layer.shape === 'arrow') {
+      const angle = Math.atan2(inset-endY,endX-inset);
+      const length = Math.min(Math.max(thickness*3,12),Math.min(w,h)*.4);
+      for (const wing of [-Math.PI/6,Math.PI/6]) {
+        ctx.moveTo(endX,inset);
+        ctx.lineTo(endX-length*Math.cos(angle+wing),inset-length*Math.sin(angle+wing));
+      }
+    }
+  }
+  if (layer.filled && (layer.shape === 'rect' || layer.shape === 'ellipse')) ctx.fill();
+  ctx.stroke();
+}
+
 function renderStage() {
   const zoom = $('zoom').value;
   const padding = parseFloat(getComputedStyle(viewport).paddingLeft)*2;
@@ -103,10 +168,19 @@ function renderStage() {
   stage.querySelectorAll('.layer').forEach(image => image.remove());
   for (const layer of state.layers) {
     if (!layer.visible) continue;
-    const image = new Image();
-    image.src = layer.src;
-    image.alt = '';
-    image.draggable = false;
+    const image = layer.kind ? document.createElement('canvas') : new Image();
+    if (layer.kind) {
+      const previewScale = Math.min(scale,1024/Math.max(layer.w,layer.h));
+      image.width = Math.max(1,Math.ceil(layer.w*previewScale));
+      image.height = Math.max(1,Math.ceil(layer.h*previewScale));
+      const context = image.getContext('2d');
+      context.scale(image.width/layer.w,image.height/layer.h);
+      paintElement(context,layer);
+    } else {
+      image.src = layer.src;
+      image.alt = '';
+      image.draggable = false;
+    }
     image.className = 'layer';
     image.dataset.id = layer.id;
     place(image,layer);
@@ -127,10 +201,16 @@ function render() {
     name.className = 'name';
     name.title = item.name;
     name.setAttribute('aria-pressed',item === layer);
-    const thumb = new Image();
-    thumb.className = 'thumb';
-    thumb.src = item.src;
-    thumb.alt = '';
+    const thumb = item.kind ? document.createElement('span') : new Image();
+    thumb.className = item.kind ? 'thumb mark' : 'thumb';
+    if (item.kind) {
+      thumb.textContent = item.kind === 'text' ? 'T' : shapeMarks[item.shape];
+      thumb.style.color = item.color;
+      thumb.setAttribute('aria-hidden','true');
+    } else {
+      thumb.src = item.src;
+      thumb.alt = '';
+    }
     const label = document.createElement('span');
     label.textContent = item.name;
     name.append(thumb,label);
@@ -147,6 +227,19 @@ function render() {
   $('noLayers').hidden = state.layers.length > 0;
   $('properties').disabled = !layer;
   for (const key of fields) $(key).value = layer?.[key] ?? '';
+  $('elementControls').hidden = !layer?.kind;
+  if (layer?.kind) {
+    const isText = layer.kind === 'text';
+    $('colorLabel').textContent = isText ? '글자 색상' : '도형 색상';
+    $('elementColor').value = layer.color;
+    $('fillControl').hidden = isText || !['rect','ellipse'].includes(layer.shape);
+    $('strokeControl').hidden = isText;
+    $('filled').checked = layer.filled ?? false;
+    $('stroke').value = layer.stroke ?? 4;
+    for (const id of ['textControl','fontControl','applyText']) $(id).hidden = !isText;
+    $('textContent').value = layer.text ?? '';
+    $('fontSize').value = layer.fontSize ?? 24;
+  }
   $('canvasW').value = state.width;
   $('canvasH').value = state.height;
   $('undo').disabled = !past.length;
@@ -155,6 +248,66 @@ function render() {
   $('lower').disabled = !layer || index === 0;
   $('duplicate').disabled = $('remove').disabled = !layer;
 }
+function addElement(kind) {
+  const isText = kind === 'text';
+  const w = Math.min(state.width,isText ? 320 : 160);
+  const h = Math.min(state.height,isText ? 90 : 100);
+  const id = nextId++;
+  const box = {id,kind,x:Math.floor((state.width-w)/2),y:Math.floor((state.height-h)/2),w,h,visible:true};
+  const shape = $('shape').value;
+  const layer = isText
+    ? {...box,name:'텍스트 '+id,text:'텍스트 입력',fontSize:24,color:'#202938'}
+    : {...box,name:shapeNames[shape]+' '+id,shape,stroke:4,filled:false,color:'#335bea'};
+  edit(() => {
+    state.autoSize = false;
+    state.layers.push(layer);
+    state.selected = id;
+  });
+  if (isText) {
+    $('textContent').focus();
+    $('textContent').select();
+  }
+}
+$('addShape').onclick = () => addElement('shape');
+$('addText').onclick = () => addElement('text');
+function updateElement(layer, patch) {
+  if (!Object.keys(patch).some(key => layer[key] !== patch[key])) return;
+  edit(() => Object.assign(layer,patch));
+}
+$('elementColor').onchange = () => {
+  const layer = selected();
+  if (!layer?.kind) return;
+  const draft = $('textContent').value, draftSize = $('fontSize').value;
+  updateElement(layer,{color:$('elementColor').value});
+  if (layer.kind === 'text') {
+    $('textContent').value = draft;
+    $('fontSize').value = draftSize;
+  }
+};
+$('filled').onchange = () => {
+  const layer = selected();
+  if (layer?.kind === 'shape') updateElement(layer,{filled:$('filled').checked});
+};
+$('stroke').onchange = () => {
+  const layer = selected(), value = $('stroke').valueAsNumber;
+  if (layer?.kind !== 'shape') return;
+  if (!Number.isFinite(value)) { $('stroke').value = layer.stroke; return; }
+  updateElement(layer,{stroke:clamp(Math.round(value),1,100)});
+  $('stroke').value = layer.stroke;
+};
+$('elementControls').onsubmit = event => {
+  event.preventDefault();
+  applyText();
+  notify('텍스트를 적용했습니다.');
+};
+function applyText() {
+  const layer = selected(), size = $('fontSize').valueAsNumber;
+  if (layer?.kind !== 'text') return;
+  const fontSize = Number.isFinite(size) ? clamp(Math.round(size),8,512) : layer.fontSize;
+  updateElement(layer,{text:$('textContent').value,fontSize});
+  $('fontSize').value = layer.fontSize;
+}
+
 function readImage(src) {
   return new Promise((resolve,reject) => {
     const image = new Image();
@@ -384,7 +537,8 @@ function download(blob,name) {
   setTimeout(() => URL.revokeObjectURL(url),30000);
 }
 $('save').onclick = () => {
-  download(new Blob([JSON.stringify({...state,format:'capture-layers-v1'})],{type:'application/json'}),'capture-layers.json');
+  applyText();
+  download(new Blob([JSON.stringify({...state,format:state.layers.some(layer => layer.kind) ? 'capture-layers-v2' : 'capture-layers-v1'})],{type:'application/json'}),'capture-layers.json');
   notify('작업 파일을 다운로드했습니다.');
 };
 $('open').onclick = () => $('project').click();
@@ -395,15 +549,28 @@ $('project').onchange = async () => {
   try {
     const data = JSON.parse(await file.text());
     const validDimension = value => Number.isInteger(value) && value>=1 && value<=8192;
-    if (data.format !== 'capture-layers-v1' || !validDimension(data.width) || !validDimension(data.height) || !Array.isArray(data.layers)) throw new Error();
+    if (!['capture-layers-v1','capture-layers-v2'].includes(data.format) || !validDimension(data.width) || !validDimension(data.height) || !Array.isArray(data.layers)) throw new Error();
     const layers = data.layers.map(item => {
-      if (typeof item.src !== 'string' || !/^data:image\/[a-z.+\d-]+[;,]/i.test(item.src) ||
-          typeof item.name !== 'string' || ![item.x,item.y].every(value => Number.isInteger(value) && Math.abs(value)<=100000) ||
+      if (!item || typeof item.name !== 'string' || ![item.x,item.y].every(value => Number.isInteger(value) && Math.abs(value)<=100000) ||
           !validDimension(item.w) || !validDimension(item.h) || typeof item.visible !== 'boolean') throw new Error();
-      const {src,name,x,y,w,h,visible} = item;
-      return {src,name,x,y,w,h,visible};
+      const {name,x,y,w,h,visible,kind,color} = item;
+      const box = {name,x,y,w,h,visible};
+      if (kind !== undefined) {
+        if (data.format !== 'capture-layers-v2' || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error();
+        if (kind === 'shape' && Object.hasOwn(shapeNames,item.shape) && Number.isInteger(item.stroke) &&
+            item.stroke >= 1 && item.stroke <= 100 && typeof item.filled === 'boolean') {
+          return {...box,kind,color,shape:item.shape,stroke:item.stroke,filled:item.filled};
+        }
+        if (kind === 'text' && typeof item.text === 'string' && item.text.length <= 2000 &&
+            Number.isInteger(item.fontSize) && item.fontSize >= 8 && item.fontSize <= 512) {
+          return {...box,kind,color,text:item.text,fontSize:item.fontSize};
+        }
+        throw new Error();
+      }
+      if (typeof item.src !== 'string' || !/^data:image\/[a-z.+\d-]+[;,]/i.test(item.src)) throw new Error();
+      return {...box,src:item.src};
     });
-    await Promise.all(layers.map(layer => readImage(layer.src)));
+    await Promise.all(layers.filter(layer => !layer.kind).map(layer => readImage(layer.src)));
     edit(() => {
       const selectedIndex = data.layers.findIndex(item => item.id === data.selected);
       for (const layer of layers) layer.id = nextId++;
@@ -413,23 +580,34 @@ $('project').onchange = async () => {
   } catch {notify('작업 파일을 열 수 없습니다. 저장한 JSON 파일인지 확인하세요.');}
 };
 $('png').onclick = async () => {
+  applyText();
   const button = $('png');
   button.disabled = true;
   try {
     const {width,height,layers} = snapshot();
     const visible = layers.filter(layer => layer.visible);
-    const images = await Promise.all(visible.map(layer => readImage(layer.src)));
+    const images = await Promise.all(visible.map(layer => layer.kind ? null : readImage(layer.src)));
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext('2d');
     context.fillStyle = '#fff';
     context.fillRect(0,0,width,height);
-    visible.forEach(({x,y,w,h},index) => context.drawImage(images[index],x,y,w,h));
+    visible.forEach((layer,index) => {
+      const {x,y,w,h} = layer;
+      if (!layer.kind) {
+        context.drawImage(images[index],x,y,w,h);
+        return;
+      }
+      context.save();
+      context.translate(x,y);
+      paintElement(context,layer);
+      context.restore();
+    });
     const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
     if (!blob) throw new Error();
     download(blob,'capture.png');
-    notify('PNG를 다운로드했습니다.');
+    notify('PNG를 다운로드했습니다. 레이어를 다시 수정하려면 작업 저장 (JSON)을 사용하세요.');
   } catch {notify('PNG를 만들 수 없습니다. 캔버스 크기를 줄여 다시 시도하세요.');}
   finally {button.disabled = false;}
 };
