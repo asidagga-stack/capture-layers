@@ -15,6 +15,7 @@
 .paint-ribbon{align-items:stretch;padding:6px 10px;background:#f3f6fc}.paint-group{padding:0 9px;grid-template-rows:1fr auto}.paint-group button{padding:4px 8px;font-size:13px;min-height:27px}.paint-group .ribbon-stack,.paint-group .ribbon-pairs,.paint-group .ribbon-tools,.paint-group .shape-tiles,.paint-group .swatch-grid{display:grid;align-content:center;gap:3px}.ribbon-pairs{grid-template-columns:repeat(2,1fr)}.ribbon-tools{grid-template-columns:repeat(3,1fr)}.paint-group .shape-tiles{grid-template-columns:repeat(4,32px)}.shape-tiles button{font-size:19px;line-height:1;padding:4px}.ribbon-stack label,.ribbon-colors label{display:grid;justify-items:center;gap:4px;font-size:12px}.ribbon-colors input[type=color]{height:32px}.paint-group .swatch-grid{grid-template-columns:repeat(8,19px)}.swatch-grid .swatch{width:19px;min-width:19px;height:19px;min-height:19px;border-radius:3px}.paint-group small{font-weight:600}
 .rotate-handle{position:absolute;left:50%;top:-27px;transform:translateX(-50%);pointer-events:auto;width:23px;height:23px;padding:0;cursor:grab;color:#2547c7;border:1px solid #335bea;font-size:17px}.rotate-handle:active{cursor:grabbing}.zoom-controls{position:relative;white-space:nowrap}.zoom-pop[open] .zoom-popup{position:absolute;bottom:calc(100% + 8px);right:0;background:white;border:1px solid #d9dfea;border-radius:9px;padding:9px;box-shadow:0 4px 16px #20293835;display:grid;justify-items:center;gap:6px;z-index:10}.zoom-popup input{writing-mode:vertical-lr;direction:rtl;width:24px;height:110px}.zoom-pop summary{cursor:pointer}.palette-pop summary,.width-pop summary{cursor:pointer;padding:5px;border:1px solid #d9dfea;border-radius:6px;background:white}.tool-popup{position:fixed;z-index:12;background:white;border:1px solid #cdd7e8;border-radius:9px;padding:9px;box-shadow:0 8px 26px #20293840;max-height:70vh;overflow:auto}.paint-group .tool-popup{display:block}.tool-popup .popup-grid{display:grid;grid-template-columns:repeat(7,34px);gap:4px;margin-bottom:7px}.tool-popup strong{display:block;font-size:13px;margin:5px 0}.tool-popup .width-sample{display:flex;align-items:center;justify-content:space-between;width:145px;gap:12px}.width-sample i{width:78px;background:#26354c}.paint-group .quick-effects{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .paint-group .effect-controls{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;gap:3px 7px;align-items:center}.paint-group .effect-tools{display:grid;gap:3px;grid-row:1/3}.paint-group .effect-shapes{display:flex;gap:3px}.effect-strength{grid-column:2;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 5px;font-size:12px}.effect-strength input{grid-column:1/-1;width:100%;min-width:85px;margin:0}.effect-strength output{text-align:right}.crop-preview.round-region{border-radius:50%}.element-controls .text-palette{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.text-palette .swatch{width:100%;min-width:0;height:22px}.text-palette .swatch[aria-pressed=true]{outline:2px solid #335bea;outline-offset:1px}.popup-grid canvas{display:block;margin:auto;pointer-events:none}
+.text-format{display:flex;gap:5px}.text-format button{min-width:34px;padding:5px 8px}.text-format button[aria-pressed=true]{background:#e5edff;border-color:#7291ef;color:#1a3caa}
 </style>
 </head>
 <body>
@@ -88,6 +89,12 @@
         <div id="textPalette" class="text-palette" role="group" aria-label="자주 쓰는 글자 색상" hidden></div>
         <label id="fillControl" class="check"><input id="filled" type="checkbox"> 도형 채우기</label>
         <label id="strokeControl">선 굵기 (px) <input id="stroke" type="number" min="1" max="100" value="4"></label>
+        <div id="textFormat" class="text-format" role="group" aria-label="글자 서식" hidden>
+          <button type="button" data-format="bold" aria-label="굵게" title="굵게" aria-pressed="false"><b>B</b></button>
+          <button type="button" data-format="italic" aria-label="기울임" title="기울임" aria-pressed="false"><i>I</i></button>
+          <button type="button" data-format="underline" aria-label="밑줄" title="밑줄" aria-pressed="false"><u>U</u></button>
+          <button type="button" data-format="strike" aria-label="취소선" title="취소선" aria-pressed="false"><s>S</s></button>
+        </div>
         <label id="textControl">텍스트 내용<textarea id="textContent" rows="3" maxlength="2000"></textarea></label>
         <label id="fontControl">글자 크기 (px) <input id="fontSize" type="number" min="8" max="512"></label>
         <button id="applyText">텍스트 적용</button>
@@ -221,6 +228,17 @@ function traceCallout(ctx, shape, inset, w, h, endX, endY) {
   }
   ctx.closePath();
 }
+const textFormats = ['bold','italic','underline','strike'];
+const formatButtons = [...$('textFormat').querySelectorAll('[data-format]')];
+function paintTextLine(ctx,line,y,layer) {
+  if (y >= layer.h || !line) return;
+  ctx.fillText(line,0,y);
+  if (!layer.underline && !layer.strike) return;
+  const width = ctx.measureText(line).width;
+  const thickness = Math.max(1,layer.fontSize/16);
+  if (layer.underline) ctx.fillRect(0,y+layer.fontSize*1.08,width,thickness);
+  if (layer.strike) ctx.fillRect(0,y+layer.fontSize*.61,width,thickness);
+}
 function paintElement(ctx, layer) {
   const {w,h,color} = layer;
   ctx.fillStyle = ctx.strokeStyle = color;
@@ -228,7 +246,8 @@ function paintElement(ctx, layer) {
     ctx.beginPath();
     ctx.rect(0,0,w,h);
     ctx.clip();
-    ctx.font = layer.fontSize + 'px "Malgun Gothic", system-ui, sans-serif';
+    ctx.font = (layer.italic ? 'italic ' : '') + (layer.bold ? '700 ' : '') +
+      layer.fontSize + 'px "Malgun Gothic", system-ui, sans-serif';
     ctx.textBaseline = 'top';
     const lineHeight = layer.fontSize * 1.25;
     let y = 0;
@@ -236,14 +255,14 @@ function paintElement(ctx, layer) {
       let line = '';
       for (const character of paragraph) {
         if (line && ctx.measureText(line + character).width > w) {
-          ctx.fillText(line,0,y);
+          paintTextLine(ctx,line,y,layer);
           y += lineHeight;
           line = '';
         }
         line += character;
       }
       if (y >= h) break;
-      ctx.fillText(line,0,y);
+      paintTextLine(ctx,line,y,layer);
       y += lineHeight;
     }
     return;
@@ -437,6 +456,8 @@ function render() {
     $('colorLabel').textContent = isText ? '글자 색상' : '도형 색상';
     $('elementColor').value = layer.color;
     $('textPalette').hidden = !isText;
+    $('textFormat').hidden = !isText;
+    for (const button of formatButtons) button.setAttribute('aria-pressed',!!layer[button.dataset.format]);
     for (const swatch of $('textPalette').children) swatch.setAttribute('aria-pressed',swatch.dataset.color === layer.color.toLowerCase());
     $('fillControl').hidden = isText || !fillableShapes.includes(layer.shape);
     $('strokeControl').hidden = isText;
@@ -558,15 +579,21 @@ function updateElement(layer, patch) {
   if (!Object.keys(patch).some(key => layer[key] !== patch[key])) return;
   edit(() => Object.assign(layer,patch));
 }
-$('elementColor').onchange = () => {
-  const layer = selected();
-  if (!layer?.kind) return;
+function updateStyle(layer,patch) {
   const draft = $('textContent').value, draftSize = $('fontSize').value;
-  updateElement(layer,{color:$('elementColor').value});
+  updateElement(layer,patch);
   if (layer.kind === 'text') {
     $('textContent').value = draft;
     $('fontSize').value = draftSize;
   }
+}
+$('elementColor').onchange = () => {
+  const layer = selected();
+  if (layer?.kind) updateStyle(layer,{color:$('elementColor').value});
+};
+for (const button of formatButtons) button.onclick = () => {
+  const layer = selected(), format = button.dataset.format;
+  if (layer?.kind === 'text') updateStyle(layer,{[format]:!layer[format]});
 };
 $('filled').onchange = () => {
   const layer = selected();
@@ -1048,7 +1075,8 @@ $('project').onchange = async () => {
         }
         if (kind === 'text' && typeof item.text === 'string' && item.text.length <= 2000 &&
             Number.isInteger(item.fontSize) && item.fontSize >= 8 && item.fontSize <= 512) {
-          return {...box,kind,color,text:item.text,fontSize:item.fontSize};
+          const formats = Object.fromEntries(textFormats.map(format => [format,item[format] === true]));
+          return {...box,kind,color,text:item.text,fontSize:item.fontSize,...formats};
         }
         throw new Error();
       }
