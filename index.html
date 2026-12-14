@@ -1177,7 +1177,7 @@ let paintDrag = null;
 const paintButtons = [...document.querySelectorAll('[data-tool]')];
 const paintMessages = {
   select:'', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
-  erase:'이미지 레이어를 선택한 뒤 지울 부분을 드래그하세요.',
+  erase:'오른쪽에서 지울 이미지·연필·브러시 레이어를 선택하고, 지울 부분을 드래그하세요.',
   crop:'선택한 레이어에서 남길 영역을 드래그하세요.',
   mosaic:'모자이크를 적용할 영역을 드래그하세요.', blur:'흐리게 할 영역을 드래그하세요.',
   fill:'선택한 레이어에서 같은 색으로 이어진 영역을 클릭하세요.',
@@ -1223,7 +1223,12 @@ function chooseTool(tool) {
   notify(paintMessages[tool]);
   render();
 }
-for (const button of paintButtons) button.onclick = () => chooseTool(button.dataset.tool);
+for (const button of paintButtons) {
+  button.onclick = () => {
+    const tool = button.dataset.tool;
+    chooseTool(tool === paintTool ? 'select' : tool);
+  };
+}
 const swatchColors = [['검정','#000000'],['회색','#737985'],['빨강','#e63946'],['주황','#ff891c'],['노랑','#ffca28'],['초록','#279747'],['파랑','#335bea'],['보라','#8549be'],['흰색','#ffffff'],['연회색','#c9ced9'],['분홍','#f58cab'],['베이지','#ecc49c'],['연노랑','#fff0a8'],['연두','#a8d959'],['하늘','#80caff'],['연보라','#c2a4e1']];
 function makeSwatch(name,color,apply) {
   const swatch = document.createElement('button');
