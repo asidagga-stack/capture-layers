@@ -33,7 +33,7 @@
   <section class="paint-group"><div class="ribbon-main">
     <button data-tool="select" aria-pressed="true">선택</button><button id="quickArrow">화살표</button><button id="quickRect">사각형</button>
     <button id="addText">텍스트</button><button id="stampsMenu" aria-expanded="false">스탬프</button>
-    <button id="shapesMenu" aria-expanded="false">도형·선</button><button id="moreTools" aria-expanded="false" aria-controls="moreOptions">더보기</button>
+    <button id="shapesMenu" aria-expanded="false">도형·선</button><button data-tool="canvasCrop" aria-pressed="false" title="캔버스와 모든 레이어를 선택 영역으로 자르기">영역 자르기</button><button id="moreTools" aria-expanded="false" aria-controls="moreOptions">더보기</button>
   </div><div id="shapeTiles" class="tool-popup" hidden><select hidden id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select></div><small>편집 도구</small></section>
   <section class="paint-group"><div class="ribbon-stack">
     <button id="widthMenu" aria-expanded="false">4 px</button><div id="widthOptions" class="tool-popup" hidden><label id="brushWidthControl" class="width-range" hidden>
@@ -61,7 +61,7 @@
 </nav>
 <div id="moreOptions" class="tool-popup" hidden>
   <strong>추가 도구</strong><div class="more-grid">
-    <button data-tool="crop" aria-pressed="false">영역 자르기</button>
+    <button data-tool="crop" aria-pressed="false">레이어 자르기</button>
     <button id="rotateLeft" title="왼쪽으로 90도">↶ 90°</button><button id="rotateRight" title="오른쪽으로 90도">↷ 90°</button>
     <button id="flipX">좌우 반전</button><button id="flipY">상하 반전</button>
   
@@ -1197,7 +1197,8 @@ const paintButtons = [...document.querySelectorAll('[data-tool]')];
 const paintMessages = {
   select:'', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
   erase:'오른쪽에서 지울 이미지·연필·브러시 레이어를 선택하고, 지울 부분을 드래그하세요.',
-  crop:'선택한 레이어에서 남길 영역을 드래그하세요.',
+  crop:'선택한 이미지 레이어에서 남길 영역을 드래그하세요.',
+  canvasCrop:'캔버스에서 남길 영역을 사각형으로 드래그하세요.',
   mosaic:'모자이크를 적용할 영역을 드래그하세요.', blur:'흐리게 할 영역을 드래그하세요.',
   fill:'선택한 레이어에서 같은 색으로 이어진 영역을 클릭하세요.',
   picker:'캔버스에서 가져올 색을 클릭하세요.'
@@ -1347,6 +1348,7 @@ function drawStroke(drag, to) {
   drag.bounds.bottom = Math.max(drag.bounds.bottom,to.y);
   drag.previous = to;
 }
+const regionTools = ['crop','canvasCrop','mosaic','blur'];
 function startPaint(event) {
   if (event.button !== 0 || paintDrag || gesture || canvasDrag || event.target === $('emptyImport')) return;
   const at = point(event);
@@ -1365,10 +1367,10 @@ function startPaint(event) {
     if (paintTool === 'fill') {fillAt(layer?.visible ? layer : null,at);return;}
     event.preventDefault();
     stage.setPointerCapture(event.pointerId);
-    if (['crop','mosaic','blur'].includes(paintTool)) {
+    if (regionTools.includes(paintTool)) {
       clearEffectPreview();
       const preview = document.createElement('div');
-      const round = paintTool !== 'crop' && effectRegion === 'round';
+      const round = Object.hasOwn(effectStrengths,paintTool) && effectRegion === 'round';
       preview.className = round ? 'crop-preview round-region':'crop-preview';
       stage.append(preview);
       paintDrag = {pointer:event.pointerId,tool:paintTool,preview,
@@ -1412,7 +1414,7 @@ function movePaint(event) {
   const drag = paintDrag;
   if (drag.pointer !== event.pointerId) return;
   const at = point(event);
-  if (['crop','mosaic','blur'].includes(drag.tool)) {
+  if (regionTools.includes(drag.tool)) {
     drag.previous = at;
     place(drag.preview,cropBounds(drag,at));
   } else drawStroke(drag,at);
@@ -1429,6 +1431,8 @@ function endPaint(event) {
   try {
     if (['mosaic','blur'].includes(drag.tool)) {
       startEffectPreview(drag);
+    } else if (drag.tool === 'canvasCrop') {
+      cropCanvas(cropBounds(drag,drag.previous));
     } else if (drag.tool === 'crop') {
       const {x,y,w,h} = cropBounds(drag,drag.previous);
       if (w<2 || h<2) return;
@@ -1449,6 +1453,20 @@ function endPaint(event) {
       addRaster(canvas,x,y,drag.tool === 'pencil' ? '연필':'브러시');
     }
   } catch (error) {notify(error.message);}
+}
+function cropCanvas({x,y,w,h}) {
+  if (w < 2 || h < 2) return;
+  if (x === 0 && y === 0 && w === state.width && h === state.height) return;
+  edit(() => {
+    state.width = w;
+    state.height = h;
+    for (const layer of state.layers) {
+      layer.x -= x;
+      layer.y -= y;
+    }
+  });
+  chooseTool('select');
+  notify('캔버스를 '+w+' × '+h+' px로 잘랐습니다.');
 }
 function startEffectPreview(drag) {
   const {x,y,w,h} = cropBounds(drag,drag.previous);
