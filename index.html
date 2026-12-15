@@ -19,6 +19,7 @@
 .effect-preview{position:absolute;pointer-events:none;z-index:2;outline:1px dashed #335bea}.effect-preview.round-region{border-radius:50%}.paint-group .effect-confirm{grid-column:1/-1;display:flex;justify-content:flex-end;gap:4px}
 .stage[data-tool=pencil],.stage[data-tool=brush],.stage[data-tool=erase],.stage[data-tool=pencil] .layer,.stage[data-tool=brush] .layer,.stage[data-tool=erase] .layer{cursor:none}.brush-ring{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #162945;box-shadow:0 0 0 1px #ffffffd9}.width-range{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;font-size:13px;padding-bottom:6px}.width-range[hidden]{display:none!important}.width-range input{grid-column:1/-1;width:145px}.tool-popup .width-sample i.round-sample{width:var(--sample-size);height:var(--sample-size);border-radius:50%}
 .paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select],.ribbon-main #quickArrow,.ribbon-main #quickRect{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.more-grid{display:grid;grid-template-columns:repeat(3,max-content);gap:5px}.more-grid button[aria-pressed=true]{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
+.paint-group .ribbon-edit-rows{display:grid;gap:4px;align-self:center}.ribbon-edit-rows .ribbon-main{justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -30,10 +31,9 @@
 </header>
 <nav class="paint-ribbon" aria-label="이미지 편집 도구">
   <section class="paint-group"><div class="ribbon-main"><button id="paste" title="캡처 붙여넣기 · Ctrl+V">붙여넣기</button><button id="import">이미지 추가</button></div><small>클립보드</small></section>
-  <section class="paint-group"><div class="ribbon-main">
-    <button data-tool="select" aria-pressed="true">선택</button><button id="quickArrow">화살표</button><button id="quickRect">사각형</button>
-    <button id="addText">텍스트</button><button id="stampsMenu" aria-expanded="false">스탬프</button>
-    <button id="shapesMenu" aria-expanded="false">도형·선</button><button data-tool="canvasCrop" aria-pressed="false" title="캔버스와 모든 레이어를 선택 영역으로 자르기">영역 자르기</button><button id="moreTools" aria-expanded="false" aria-controls="moreOptions">더보기</button>
+  <section class="paint-group"><div class="ribbon-edit-rows">
+    <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button id="quickArrow">화살표</button><button id="quickRect">사각형</button><button id="addText">텍스트</button><button id="moreTools" aria-expanded="false" aria-controls="moreOptions">더보기</button></div>
+    <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="캔버스와 모든 레이어를 선택 영역으로 자르기">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button><button id="shapesMenu" aria-expanded="false">도형·선</button></div>
   </div><div id="shapeTiles" class="tool-popup" hidden><select hidden id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select></div><small>편집 도구</small></section>
   <section class="paint-group"><div class="ribbon-stack">
     <button id="widthMenu" aria-expanded="false">4 px</button><div id="widthOptions" class="tool-popup" hidden><label id="brushWidthControl" class="width-range" hidden>
