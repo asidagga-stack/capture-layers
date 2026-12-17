@@ -22,6 +22,7 @@
 .paint-group .ribbon-edit-rows{display:grid;gap:4px;align-self:center}.ribbon-edit-rows .ribbon-main{justify-content:flex-start}
 .layer-menu{min-width:150px;padding:5px}.layer-menu button{display:block;width:100%;border:0;text-align:left}.layer-menu hr{border:0;border-top:1px solid #d9dfea;margin:4px 0}
 .paint-group .ribbon-edit{align-items:start;gap:10px}.paint-group .ribbon-shapes{display:grid;gap:4px;justify-items:start;border-left:1px solid #d9dfea;padding-left:10px}.ribbon-shapes-label{font-size:12px;font-weight:600;line-height:1.2;color:#526075}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.paint-group .ribbon-shape-tiles{display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,17px);grid-auto-rows:16px;height:48px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px;min-height:0}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.paint-group .ribbon-shape-scroll{display:grid;gap:0;align-items:stretch;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
+.stage.canvas-selected::after{content:'';position:absolute;inset:0;border:2px dashed #335bea;pointer-events:none;z-index:6}
 </style>
 </head>
 <body>
@@ -172,6 +173,7 @@ function remember(before) {
   future.length = 0;
 }
 function edit(change) {
+  stage.classList.remove('canvas-selected');
   clearEffectPreview();
   if (gesture) finishGesture(false);
   remember(snapshot());
@@ -488,6 +490,7 @@ function renderStage() {
   }
 }
 function render() {
+  if (selected()) stage.classList.remove('canvas-selected');
   renderStage();
   const layer = selected(), index = state.layers.indexOf(layer);
   $('list').replaceChildren();
@@ -898,6 +901,10 @@ function pointerAngle(event,center) {
   return Math.atan2(event.clientY-center.y,event.clientX-center.x)*180/Math.PI;
 }
 stage.onpointerdown = event => {
+  if (event.button === 0 && stage.classList.contains('canvas-selected')) {
+    stage.classList.remove('canvas-selected');
+    notify('');
+  }
   if (paintTool !== 'select') { startPaint(event); return; }
   if (event.button !== 0 || gesture || event.target === $('emptyImport')) return;
   const corner = corners[event.target.dataset.corner];
@@ -1167,6 +1174,20 @@ document.addEventListener('keydown',event => {
     return;
   }
   const key = event.key.toLowerCase();
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && (key === 'a' || key === 'c')) {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (key === 'a') {
+      window.getSelection()?.removeAllRanges();
+      state.selected = null;
+      closePopup();
+      closeLayerMenu();
+      chooseTool('select');
+      stage.classList.add('canvas-selected');
+      notify('캔버스 전체 선택 · Ctrl+C로 복사');
+    } else copyCanvas();
+    return;
+  }
   if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
     event.preventDefault();
     if (key === 'y' || event.shiftKey) $('redo').click();
@@ -1316,31 +1337,53 @@ $('project').onchange = async () => {
     notify('작업 파일을 열었습니다.');
   } catch {notify('작업 파일을 열 수 없습니다. 저장한 JSON 파일인지 확인하세요.');}
 };
+async function canvasPng() {
+  const {width,height,layers} = snapshot();
+  const visible = layers.filter(layer => layer.visible);
+  const images = await Promise.all(visible.map(layer => layer.kind ? null : readImage(layer.src)));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0,0,width,height);
+  visible.forEach((layer,index) => {
+    const {x,y,w,h} = layer;
+    context.save();
+    context.translate(x+w/2,y+h/2);
+    context.rotate((layer.angle ?? 0)*Math.PI/180);
+    context.translate(-w/2,-h/2);
+    if (layer.kind) paintElement(context,layer);
+    else context.drawImage(images[index],0,0,w,h);
+    context.restore();
+  });
+  const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+  if (!blob) throw new Error();
+  return blob;
+}
+let copyingCanvas = false;
+async function copyCanvas() {
+  if (copyingCanvas) return;
+  if (!navigator.clipboard?.write || typeof ClipboardItem !== 'function') {
+    notify('이 브라우저에서는 이미지 복사를 사용할 수 없습니다. PNG 내보내기를 사용하세요.');
+    return;
+  }
+  copyingCanvas = true;
+  try {
+    const image = canvasPng();
+    await Promise.all([image,navigator.clipboard.write([new ClipboardItem({'image/png':image})])]);
+    notify('캔버스를 클립보드에 복사했습니다.');
+  } catch {
+    notify('캔버스를 복사하지 못했습니다. 클립보드 권한을 확인하거나 PNG 내보내기를 사용하세요.');
+  } finally {
+    copyingCanvas = false;
+  }
+}
 $('png').onclick = async () => {
   const button = $('png');
   button.disabled = true;
   try {
-    const {width,height,layers} = snapshot();
-    const visible = layers.filter(layer => layer.visible);
-    const images = await Promise.all(visible.map(layer => layer.kind ? null : readImage(layer.src)));
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d');
-    context.fillStyle = '#fff';
-    context.fillRect(0,0,width,height);
-    visible.forEach((layer,index) => {
-      const {x,y,w,h} = layer;
-      context.save();
-      context.translate(x+w/2,y+h/2);
-      context.rotate((layer.angle ?? 0)*Math.PI/180);
-      context.translate(-w/2,-h/2);
-      if (layer.kind) paintElement(context,layer);
-      else context.drawImage(images[index],0,0,w,h);
-      context.restore();
-    });
-    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
-    if (!blob) throw new Error();
+    const blob = await canvasPng();
     download(blob,datedFilename('capture','png'));
     notify('PNG를 다운로드했습니다. 레이어를 다시 수정하려면 레이어 저장 (JSON)을 사용하세요.');
   } catch {notify('PNG를 만들 수 없습니다. 캔버스 크기를 줄여 다시 시도하세요.');}
@@ -1385,6 +1428,7 @@ for (const button of regionButtons) button.onclick = () => {
   for (const option of regionButtons) option.setAttribute('aria-pressed',option.dataset.region === effectRegion);
 };
 function chooseTool(tool) {
+  stage.classList.remove('canvas-selected');
   $('brushRing').hidden = true;
   clearEffectPreview();
   if (Object.hasOwn(effectStrengths,tool)) {
@@ -1714,6 +1758,10 @@ $('commitEffect').onclick = () => {
   } catch (error) {notify(error.message);}
 };
 document.addEventListener('keydown',event => {
+  if (event.key === 'Escape' && stage.classList.contains('canvas-selected')) {
+    stage.classList.remove('canvas-selected');
+    notify('');
+  }
   if (event.key === 'Escape' && effectPreview && !paintDrag) cancelEffectPreview();
   if (event.key === 'Escape' && ['drawShape','drawText'].includes(paintTool)) {
     if (paintDrag?.tool === paintTool) {
