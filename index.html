@@ -21,7 +21,7 @@
 .paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select]{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
 .paint-group .ribbon-edit-rows{display:grid;gap:4px;align-self:center}.ribbon-edit-rows .ribbon-main{justify-content:flex-start}
 .layer-menu{min-width:150px;padding:5px}.layer-menu button{display:block;width:100%;border:0;text-align:left}.layer-menu hr{border:0;border-top:1px solid #d9dfea;margin:4px 0}
-.ribbon-edit{display:flex;align-items:center;gap:8px}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.paint-group .ribbon-shape-tiles{display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,24px);grid-auto-rows:23px;height:69px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px;min-height:0}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.paint-group .ribbon-shape-scroll{display:grid;gap:0;align-items:stretch;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
+.ribbon-edit{display:flex;align-items:center;gap:8px}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.paint-group .ribbon-shape-tiles{display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,17px);grid-auto-rows:16px;height:48px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px;min-height:0}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.paint-group .ribbon-shape-scroll{display:grid;gap:0;align-items:stretch;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
 </style>
 </head>
 <body>
@@ -324,6 +324,10 @@ function paintElement(ctx, layer) {
     ctx.fillText(numbered ? String(layer.number ?? 1):stamp.mark,w/2,h/2,diameter*.9);
     return;
   }
+  if (layer.lineFlipX || layer.lineFlipY) {
+    ctx.translate(layer.lineFlipX ? w:0,layer.lineFlipY ? h:0);
+    ctx.scale(layer.lineFlipX ? -1:1,layer.lineFlipY ? -1:1);
+  }
   const thickness = Math.min(layer.stroke,w,h);
   const inset = thickness/2;
   const endX = w-inset, endY = h-inset;
@@ -517,7 +521,7 @@ function render() {
   $('duplicate').disabled = $('remove').disabled = !layer;
   for (const id of ['rotateLeft','rotateRight','flipX','flipY']) $(id).disabled = !layer?.visible || !!layer.kind;
 }
-function addElement(kind, shape = 'rect') {
+function addElement(kind, shape = 'rect', placement) {
   const isText = kind === 'text';
   const stampKey = shape.startsWith('stamp-') ? shape.slice(6):'';
   const square = !isText && (stampKey || ['circle','plusCircle'].includes(shape));
@@ -525,7 +529,7 @@ function addElement(kind, shape = 'rect') {
   const w = square ? side:Math.min(state.width,isText ? 320:160);
   const h = square ? side:Math.min(state.height,isText ? 90:100);
   const id = nextId++;
-  const box = {id,kind,x:Math.floor((state.width-w)/2),y:Math.floor((state.height-h)/2),w,h,visible:true};
+  const box = {id,kind,x:Math.floor((state.width-w)/2),y:Math.floor((state.height-h)/2),w,h,visible:true,...placement};
   const layer = isText
     ? {...box,name:'텍스트 '+id,text:'텍스트 입력',fontSize:24,color:'#202938'}
     : {...box,name:shapeNames[shape]+' '+id,shape,stroke:shapeWidth,filled:false,color:stampKey ? stampDefs[stampKey].color : shape==='highlight' ? '#ffce28':$('paintColor').value};
@@ -589,7 +593,7 @@ document.addEventListener('click',event => {
   if (activePopup && !activePopup.panel.contains(event.target) && !activePopup.button.contains(event.target)) closePopup();
 });
 document.addEventListener('keydown',event => {if (event.key === 'Escape') closePopup();});
-function appendShapeButtons(grid,items) {
+function appendShapeButtons(grid,items,onChoose) {
   for (const shape of items) {
     const name = shapeNames[shape];
     const button = document.createElement('button');
@@ -599,11 +603,11 @@ function appendShapeButtons(grid,items) {
       button.textContent = shapeMarks[shape];
       button.style.color = stampDefs[shape.slice(6)].color;
     } else {
-      const icon = raster(21,19);
-      paintElement(icon.getContext('2d'),{kind:'shape',shape,w:21,h:19,stroke:1.6,color:'#254366',filled:false});
+      const icon = raster(15,13);
+      paintElement(icon.getContext('2d'),{kind:'shape',shape,w:15,h:13,stroke:1.2,color:'#254366',filled:false});
       button.append(icon);
     }
-    button.onclick = () => {closePopup();addElement('shape',shape);};
+    button.onclick = () => {closePopup();onChoose(shape);};
     grid.append(button);
   }
 }
@@ -612,12 +616,28 @@ function buildTileGroup(panel,title,items) {
   label.textContent = title;
   const grid = document.createElement('div');
   grid.className = 'popup-grid';
-  appendShapeButtons(grid,items);
+  appendShapeButtons(grid,items,shape => addElement('shape',shape));
   panel.append(label,grid);
 }
 const shapeTiles = $('shapeTiles');
-const featuredShapes = ['line','curve','ellipse','rect','roundRect','triangle','arrow'];
-appendShapeButtons(shapeTiles,[...new Set([...featuredShapes,...fillableShapes,...lineShapes])]);
+const shapeOrder = [
+  'rect','ellipse','roundRect','triangle','diamond','circle','bubble',
+  'pentagon','hexagon','heptagon','octagon','star','star6','star8',
+  'polygon','rightTriangle','blockRight','blockLeft','blockUp','blockDown','star4',
+  'rectBubble','cloudBubble','heart','lightning',
+  ...lineShapes,
+  'highlight','plusCircle'
+];
+let drawingShape = null;
+appendShapeButtons(shapeTiles,shapeOrder,shape => {
+  if (paintTool === 'drawShape' && drawingShape === shape) chooseTool('select');
+  else {
+    drawingShape = shape;
+    chooseTool('drawShape');
+  }
+});
+shapeTiles.children[25].style.gridColumnStart = '1';
+shapeTiles.children[31].style.gridColumnStart = '1';
 const shapesUp = $('shapesUp'), shapesDown = $('shapesDown');
 function syncShapeScroll() {
   shapesUp.setAttribute('aria-disabled',shapeTiles.scrollTop < 1);
@@ -1194,6 +1214,7 @@ $('project').onchange = async () => {
         if (kind === 'shape' && Object.hasOwn(shapeNames,item.shape) && Number.isInteger(item.stroke) &&
             item.stroke >= 1 && item.stroke <= 100 && typeof item.filled === 'boolean') {
           return {...box,kind,color,shape:item.shape,stroke:item.stroke,filled:item.filled,
+            ...(lineShapes.includes(item.shape) && {lineFlipX:item.lineFlipX === true,lineFlipY:item.lineFlipY === true}),
             number:Number.isInteger(item.number) && item.number>0 && item.number<=9999 ? item.number:undefined};
         }
         if (kind === 'text' && typeof item.text === 'string' && item.text.length <= 2000 &&
@@ -1253,7 +1274,7 @@ let paintTool = 'select';
 let paintDrag = null;
 const paintButtons = [...document.querySelectorAll('[data-tool]')];
 const paintMessages = {
-  select:'', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
+  select:'', drawShape:'캔버스에서 드래그해 위치와 크기를 지정하세요.', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
   erase:'오른쪽에서 지울 이미지·연필·브러시 레이어를 선택하고, 지울 부분을 드래그하세요.',
   crop:'선택한 이미지 레이어에서 남길 영역을 드래그하세요.',
   canvasCrop:'새 이미지 레이어로 추가할 영역을 사각형으로 드래그하세요.',
@@ -1297,6 +1318,9 @@ function chooseTool(tool) {
   paintTool = tool;
   syncWidthMenu();
   stage.dataset.tool = tool;
+  for (const [index,shape] of shapeOrder.entries()) {
+    shapeTiles.children[index].setAttribute('aria-pressed',tool === 'drawShape' && shape === drawingShape);
+  }
   for (const button of paintButtons) button.setAttribute('aria-pressed',button.dataset.tool === tool);
   notify(paintMessages[tool]);
   render();
@@ -1403,7 +1427,7 @@ function drawStroke(drag, to) {
   drag.bounds.bottom = Math.max(drag.bounds.bottom,to.y);
   drag.previous = to;
 }
-const regionTools = ['crop','canvasCrop','mosaic','blur'];
+const regionTools = ['crop','canvasCrop','mosaic','blur','drawShape'];
 function startPaint(event) {
   if (event.button !== 0 || paintDrag || gesture || canvasDrag || event.target === $('emptyImport')) return;
   const at = point(event);
@@ -1429,7 +1453,7 @@ function startPaint(event) {
       preview.className = round ? 'crop-preview round-region':'crop-preview';
       stage.append(preview);
       paintDrag = {pointer:event.pointerId,tool:paintTool,preview,
-        layer:paintTool === 'crop' ? layer : null,start:at,previous:at,
+        layer:paintTool === 'crop' ? layer : null,start:at,previous:at,shape:drawingShape,
         round};
       movePaint(event);
       return;
@@ -1486,6 +1510,21 @@ function endPaint(event) {
   try {
     if (['mosaic','blur'].includes(drag.tool)) {
       startEffectPreview(drag);
+    } else if (drag.tool === 'drawShape') {
+      const bounds = cropBounds(drag,drag.previous);
+      if (lineShapes.includes(drag.shape)) {
+        if (Math.hypot(drag.previous.x-drag.start.x,drag.previous.y-drag.start.y)*scale < 2) return;
+        const minimum = shapeWidth + 1;
+        bounds.w = Math.min(state.width,Math.max(minimum,bounds.w));
+        bounds.h = Math.min(state.height,Math.max(minimum,bounds.h));
+        bounds.x = Math.min(state.width-bounds.w,Math.round((drag.start.x+drag.previous.x-bounds.w)/2));
+        bounds.y = Math.min(state.height-bounds.h,Math.round((drag.start.y+drag.previous.y-bounds.h)/2));
+        bounds.x = Math.max(0,bounds.x);
+        bounds.y = Math.max(0,bounds.y);
+        bounds.lineFlipX = drag.previous.x < drag.start.x;
+        bounds.lineFlipY = drag.previous.y > drag.start.y;
+      } else if (bounds.w < 2 || bounds.h < 2) return;
+      addElement('shape',drag.shape,bounds);
     } else if (drag.tool === 'canvasCrop') {
       addCroppedRegion(cropBounds(drag,drag.previous));
     } else if (drag.tool === 'crop') {
@@ -1596,6 +1635,15 @@ $('commitEffect').onclick = () => {
 };
 document.addEventListener('keydown',event => {
   if (event.key === 'Escape' && effectPreview && !paintDrag) cancelEffectPreview();
+  if (event.key === 'Escape' && paintTool === 'drawShape') {
+    if (paintDrag?.tool === 'drawShape') {
+      const {pointer,preview} = paintDrag;
+      paintDrag = null;
+      preview.remove();
+      if (stage.hasPointerCapture(pointer)) stage.releasePointerCapture(pointer);
+    }
+    chooseTool('select');
+  }
 });
 function hexColor(values) {
   return '#'+[...values].slice(0,3).map(value => value.toString(16).padStart(2,'0')).join('');
