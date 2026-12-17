@@ -21,7 +21,7 @@
 .paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select]{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
 .paint-group .ribbon-edit-rows{display:grid;gap:4px;align-self:center}.ribbon-edit-rows .ribbon-main{justify-content:flex-start}
 .layer-menu{min-width:150px;padding:5px}.layer-menu button{display:block;width:100%;border:0;text-align:left}.layer-menu hr{border:0;border-top:1px solid #d9dfea;margin:4px 0}
-.ribbon-edit{display:flex;align-items:center;gap:8px}.shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.shape-tiles{display:grid;grid-template-columns:repeat(7,24px);grid-auto-rows:23px;height:69px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.shape-tiles button,.shape-scroll button{padding:0;border:0;border-radius:3px}.shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.shape-tiles button:focus-visible{outline-offset:-2px}.shape-scroll{display:grid;border-left:1px solid #e1e6f0}.shape-scroll button{width:19px}.shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
+.ribbon-edit{display:flex;align-items:center;gap:8px}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.ribbon-shape-tiles{display:grid;grid-template-columns:repeat(7,24px);grid-auto-rows:23px;height:69px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.ribbon-shape-scroll{display:grid;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
 </style>
 </head>
 <body>
@@ -40,9 +40,9 @@
         <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button></div>
         <div class="ribbon-main"><button data-tool="crop" aria-pressed="false">레이어 자르기</button></div>
       </div>
-      <div class="shape-picker" role="group" aria-label="도형·선">
-        <div id="shapeTiles" class="shape-tiles" aria-label="도형·선 목록"></div>
-        <div class="shape-scroll">
+      <div class="ribbon-shape-picker" role="group" aria-label="도형·선">
+        <div id="shapeTiles" class="ribbon-shape-tiles" aria-label="도형·선 목록"></div>
+        <div class="ribbon-shape-scroll">
           <button id="shapesUp" aria-label="이전 도형 보기" title="이전 도형 보기" aria-controls="shapeTiles">▴</button>
           <button id="shapesDown" aria-label="다음 도형 보기" title="다음 도형 보기" aria-controls="shapeTiles">▾</button>
         </div>
