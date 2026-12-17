@@ -130,7 +130,6 @@
         </div>
         <label id="textControl">텍스트 내용<textarea id="textContent" rows="3" maxlength="2000"></textarea></label>
         <label id="fontControl">글자 크기 (px) <input id="fontSize" type="number" min="8" max="512"></label>
-        <button id="applyText">텍스트 적용</button>
       </form>
     </section>
     <section class="section"><h2>캔버스</h2><form id="canvasForm"><div class="fields">
@@ -151,10 +150,12 @@ let state = {width:1550,height:845,layers:[],selected:null};
 let zoomScale = null;
 let scale = 1, gesture = null, canvasDrag = null, nextId = 1;
 const past = [], future = [];
+let textEditLayer = null;
 const snapshot = () => ({...state,layers:state.layers.map(layer => ({...layer}))});
 const selected = () => state.layers.find(layer => layer.id === state.selected);
 const notify = message => { $('message').textContent = message; };
 function remember(before) {
+  textEditLayer = null;
   past.push(before);
   if (past.length > 35) past.shift();
   future.length = 0;
@@ -170,6 +171,7 @@ function historyStep(from,to) {
   if (gesture || canvasDrag || paintDrag) return;
   if (effectPreview) {cancelEffectPreview();return;}
   if (!from.length) return;
+  textEditLayer = null;
   to.push(snapshot());
   state = from.pop();
   render();
@@ -293,7 +295,7 @@ function paintElement(ctx, layer) {
       layer.fontSize + 'px "Malgun Gothic", system-ui, sans-serif';
     ctx.textBaseline = 'top';
     const lineHeight = layer.fontSize * 1.25;
-    let y = 0;
+    let y = Math.max(2,Math.ceil(layer.fontSize*.1));
     for (const paragraph of layer.text.split('\n')) {
       let line = '';
       for (const character of paragraph) {
@@ -420,6 +422,15 @@ function paintElement(ctx, layer) {
   ctx.stroke();
 }
 
+function paintLayerPreview(image,layer) {
+  const context = image.getContext('2d');
+  context.clearRect(0,0,image.width,image.height);
+  context.save();
+  context.scale(image.width/layer.w,image.height/layer.h);
+  paintElement(context,layer);
+  context.restore();
+}
+
 function renderStage() {
   if (canvasDrag || paintDrag) return;
   const padding = parseFloat(getComputedStyle(viewport).paddingLeft)*2;
@@ -438,9 +449,7 @@ function renderStage() {
       const previewScale = Math.min(scale,1024/Math.max(layer.w,layer.h));
       image.width = Math.max(1,Math.ceil(layer.w*previewScale));
       image.height = Math.max(1,Math.ceil(layer.h*previewScale));
-      const context = image.getContext('2d');
-      context.scale(image.width/layer.w,image.height/layer.h);
-      paintElement(context,layer);
+      paintLayerPreview(image,layer);
     } else {
       image.src = layer.src;
       image.alt = '';
@@ -511,7 +520,7 @@ function render() {
     $('strokeControl').hidden = isText;
     $('filled').checked = layer.filled ?? false;
     $('stroke').value = layer.stroke ?? 4;
-    for (const id of ['textControl','fontControl','applyText']) $(id).hidden = !isText;
+    for (const id of ['textControl','fontControl']) $(id).hidden = !isText;
     $('textContent').value = layer.text ?? '';
     $('fontSize').value = layer.fontSize ?? 24;
   }
@@ -712,18 +721,28 @@ $('stroke').onchange = () => {
   updateElement(layer,{stroke:clamp(Math.round(value),1,100)});
   $('stroke').value = layer.stroke;
 };
-$('elementControls').onsubmit = event => {
-  event.preventDefault();
-  applyText();
-  notify('텍스트를 적용했습니다.');
+$('elementControls').onsubmit = event => event.preventDefault();
+$('textContent').oninput = event => {
+  const layer = selected(), text = event.target.value;
+  if (layer?.kind !== 'text' || layer.text === text) return;
+  clearEffectPreview();
+  if (textEditLayer !== layer) {
+    remember(snapshot());
+    textEditLayer = layer;
+    $('undo').disabled = false;
+    $('redo').disabled = true;
+  }
+  layer.text = text;
+  const image = stage.querySelector('canvas.layer[data-id="'+layer.id+'"]');
+  if (image) paintLayerPreview(image,layer);
 };
-function applyText() {
+$('textContent').onblur = () => {textEditLayer = null;};
+$('fontSize').onchange = () => {
   const layer = selected(), size = $('fontSize').valueAsNumber;
   if (layer?.kind !== 'text') return;
-  const fontSize = Number.isFinite(size) ? clamp(Math.round(size),8,512) : layer.fontSize;
-  updateElement(layer,{text:$('textContent').value,fontSize});
+  if (Number.isFinite(size)) updateElement(layer,{fontSize:clamp(Math.round(size),8,512)});
   $('fontSize').value = layer.fontSize;
-}
+};
 
 function readImage(src) {
   return new Promise((resolve,reject) => {
@@ -1191,7 +1210,6 @@ function download(blob,name) {
   setTimeout(() => URL.revokeObjectURL(url),30000);
 }
 $('save').onclick = () => {
-  applyText();
   const filename = datedFilename('capture-layers','json');
   download(new Blob([JSON.stringify({...state,format:state.layers.some(layer => layer.kind) ? 'capture-layers-v2' : 'capture-layers-v1'})],{type:'application/json'}),filename);
   notify('작업 파일을 다운로드했습니다.');
@@ -1239,7 +1257,6 @@ $('project').onchange = async () => {
   } catch {notify('작업 파일을 열 수 없습니다. 저장한 JSON 파일인지 확인하세요.');}
 };
 $('png').onclick = async () => {
-  applyText();
   const button = $('png');
   button.disabled = true;
   try {
