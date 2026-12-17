@@ -18,9 +18,10 @@
 .text-format{display:flex;gap:5px}.text-format button{min-width:34px;padding:5px 8px}.text-format button[aria-pressed=true]{background:#e5edff;border-color:#7291ef;color:#1a3caa}
 .effect-preview{position:absolute;pointer-events:none;z-index:2;outline:1px dashed #335bea}.effect-preview.round-region{border-radius:50%}.paint-group .effect-confirm{grid-column:1/-1;display:flex;justify-content:flex-end;gap:4px}
 .stage[data-tool=pencil],.stage[data-tool=brush],.stage[data-tool=erase],.stage[data-tool=pencil] .layer,.stage[data-tool=brush] .layer,.stage[data-tool=erase] .layer{cursor:none}.brush-ring{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #162945;box-shadow:0 0 0 1px #ffffffd9}.width-range{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;font-size:13px;padding-bottom:6px}.width-range[hidden]{display:none!important}.width-range input{grid-column:1/-1;width:145px}.tool-popup .width-sample i.round-sample{width:var(--sample-size);height:var(--sample-size);border-radius:50%}
-.paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select],.ribbon-main #quickArrow,.ribbon-main #quickRect{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
+.paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select]{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
 .paint-group .ribbon-edit-rows{display:grid;gap:4px;align-self:center}.ribbon-edit-rows .ribbon-main{justify-content:flex-start}
 .layer-menu{min-width:150px;padding:5px}.layer-menu button{display:block;width:100%;border:0;text-align:left}.layer-menu hr{border:0;border-top:1px solid #d9dfea;margin:4px 0}
+.ribbon-edit{display:flex;align-items:center;gap:8px}.shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.shape-tiles{display:grid;grid-template-columns:repeat(7,24px);grid-auto-rows:23px;height:69px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.shape-tiles button,.shape-scroll button{padding:0;border:0;border-radius:3px}.shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.shape-tiles button:focus-visible{outline-offset:-2px}.shape-scroll{display:grid;border-left:1px solid #e1e6f0}.shape-scroll button{width:19px}.shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
 </style>
 </head>
 <body>
@@ -32,10 +33,23 @@
 </header>
 <nav class="paint-ribbon" aria-label="이미지 편집 도구">
   <section class="paint-group"><div class="ribbon-main"><button id="paste" title="캡처 붙여넣기 · Ctrl+V">붙여넣기</button><button id="import">이미지 추가</button></div><small>클립보드</small></section>
-  <section class="paint-group"><div class="ribbon-edit-rows">
-    <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button id="quickArrow">화살표</button><button id="quickRect">사각형</button><button id="addText">텍스트</button><button data-tool="fill" aria-pressed="false">채우기</button></div>
-    <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button><button id="shapesMenu" aria-expanded="false">도형·선</button><button data-tool="crop" aria-pressed="false">레이어 자르기</button></div>
-  </div><div id="shapeTiles" class="tool-popup" hidden><select hidden id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select></div><small>편집 도구</small></section>
+  <section class="paint-group">
+    <div class="ribbon-edit">
+      <div class="ribbon-edit-rows">
+        <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button id="addText">텍스트</button><button data-tool="fill" aria-pressed="false">채우기</button></div>
+        <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button></div>
+        <div class="ribbon-main"><button data-tool="crop" aria-pressed="false">레이어 자르기</button></div>
+      </div>
+      <div class="shape-picker" role="group" aria-label="도형·선">
+        <div id="shapeTiles" class="shape-tiles" aria-label="도형·선 목록"></div>
+        <div class="shape-scroll">
+          <button id="shapesUp" aria-label="이전 도형 보기" title="이전 도형 보기" aria-controls="shapeTiles">▴</button>
+          <button id="shapesDown" aria-label="다음 도형 보기" title="다음 도형 보기" aria-controls="shapeTiles">▾</button>
+        </div>
+      </div>
+    </div>
+    <small>편집 도구</small>
+  </section>
   <section class="paint-group"><div class="ribbon-stack">
     <button id="widthMenu" aria-expanded="false">4 px</button><div id="widthOptions" class="tool-popup" hidden><label id="brushWidthControl" class="width-range" hidden>
       <span>원형 크기</span><output id="brushWidthValue" for="brushWidth">4 px</output>
@@ -503,7 +517,7 @@ function render() {
   $('duplicate').disabled = $('remove').disabled = !layer;
   for (const id of ['rotateLeft','rotateRight','flipX','flipY']) $(id).disabled = !layer?.visible || !!layer.kind;
 }
-function addElement(kind, shape = $('shape').value) {
+function addElement(kind, shape = 'rect') {
   const isText = kind === 'text';
   const stampKey = shape.startsWith('stamp-') ? shape.slice(6):'';
   const square = !isText && (stampKey || ['circle','plusCircle'].includes(shape));
@@ -575,11 +589,7 @@ document.addEventListener('click',event => {
   if (activePopup && !activePopup.panel.contains(event.target) && !activePopup.button.contains(event.target)) closePopup();
 });
 document.addEventListener('keydown',event => {if (event.key === 'Escape') closePopup();});
-function buildTileGroup(panel,title,items) {
-  const label = document.createElement('strong');
-  label.textContent = title;
-  const grid = document.createElement('div');
-  grid.className = 'popup-grid';
+function appendShapeButtons(grid,items) {
   for (const shape of items) {
     const name = shapeNames[shape];
     const button = document.createElement('button');
@@ -596,13 +606,33 @@ function buildTileGroup(panel,title,items) {
     button.onclick = () => {closePopup();addElement('shape',shape);};
     grid.append(button);
   }
+}
+function buildTileGroup(panel,title,items) {
+  const label = document.createElement('strong');
+  label.textContent = title;
+  const grid = document.createElement('div');
+  grid.className = 'popup-grid';
+  appendShapeButtons(grid,items);
   panel.append(label,grid);
 }
-buildTileGroup($('shapeTiles'),'도형',fillableShapes.filter(shape=>!['highlight','plusCircle'].includes(shape)));
-buildTileGroup($('shapeTiles'),'선',lineShapes);
-buildTileGroup($('shapeTiles'),'특수 도형',['highlight','plusCircle']);
+const shapeTiles = $('shapeTiles');
+const featuredShapes = ['line','curve','ellipse','rect','roundRect','triangle','arrow'];
+appendShapeButtons(shapeTiles,[...new Set([...featuredShapes,...fillableShapes,...lineShapes])]);
+const shapesUp = $('shapesUp'), shapesDown = $('shapesDown');
+function syncShapeScroll() {
+  shapesUp.setAttribute('aria-disabled',shapeTiles.scrollTop < 1);
+  shapesDown.setAttribute('aria-disabled',shapeTiles.scrollTop + shapeTiles.clientHeight >= shapeTiles.scrollHeight - 1);
+}
+for (const [button,direction] of [[shapesUp,-1],[shapesDown,1]]) {
+  button.onclick = () => {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    shapeTiles.scrollBy(0,direction * shapeTiles.firstElementChild.offsetHeight);
+  };
+}
+shapeTiles.addEventListener('scroll',syncShapeScroll,{passive:true});
+syncShapeScroll();
 for (const [title,items] of stampGroups) buildTileGroup($('stampOptions'),title,items.map(([id])=>'stamp-'+id));
-for (const [button,panel] of [['shapesMenu','shapeTiles'],['stampsMenu','stampOptions'],['widthMenu','widthOptions']]) {
+for (const [button,panel] of [['stampsMenu','stampOptions'],['widthMenu','widthOptions']]) {
   $(button).onclick = () => showPopup($(button),$(panel));
 }
 for (const width of [...Array.from({length:15},(_,i)=>i+1),20,25,30,40,50,75,100]) {
@@ -628,8 +658,6 @@ for (const width of [...Array.from({length:15},(_,i)=>i+1),20,25,30,40,50,75,100
   widthPresets.push({button,sample,size:width});
   $('widthOptions').append(button);
 }
-$('quickArrow').onclick = () => addElement('shape','arrow');
-$('quickRect').onclick = () => addElement('shape','rect');
 $('addText').onclick = () => addElement('text');
 function updateElement(layer, patch) {
   if (!Object.keys(patch).some(key => layer[key] !== patch[key])) return;
