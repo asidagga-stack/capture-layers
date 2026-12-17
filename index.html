@@ -36,7 +36,7 @@
   <section class="paint-group">
     <div class="ribbon-edit">
       <div class="ribbon-edit-rows">
-        <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button data-tool="drawText" aria-pressed="false">텍스트</button><button data-tool="fill" aria-pressed="false">채우기</button></div>
+        <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button data-tool="drawText" aria-pressed="false">텍스트</button></div>
         <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button></div>
         <div class="ribbon-main"><button data-tool="crop" aria-pressed="false">레이어 자르기</button></div>
       </div>
@@ -98,7 +98,7 @@
       <div class="canvas-shell">
       <div class="stage" id="stage" aria-label="이미지 캔버스">
         <div class="empty" id="empty"><strong>캡처 이미지를 붙여넣으세요</strong><p><kbd>Ctrl+V</kbd> / <kbd>⌘V</kbd> 또는 이미지 파일 끌어놓기</p><button id="emptyImport">이미지 선택</button></div>
-        <div id="frame" class="frame" hidden><button type="button" id="rotateHandle" class="rotate-handle" title="드래그하여 회전 · Shift로 15° 단위" aria-label="도형 회전">↻</button></div>
+        <div id="frame" class="frame" hidden><button type="button" id="rotateHandle" class="rotate-handle" title="드래그하여 회전 · Shift로 15° 단위" aria-label="레이어 회전">↻</button></div>
         <div id="dragGuides" class="drag-guides" aria-hidden="true"></div>
         <div id="brushRing" class="brush-ring" aria-hidden="true" hidden></div>
       </div>
@@ -152,6 +152,7 @@
 const $ = id => document.getElementById(id);
 const stage = $('stage'), frame = $('frame'), viewport = $('viewport');
 const fields = ['x','y','w','h'];
+const resizeRatio = {text:false,other:true};
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const dimension = value => clamp(Math.round(value), 1, 8192);
 let state = {width:1550,height:845,layers:[],selected:null};
@@ -481,7 +482,6 @@ function renderStage() {
   const layer = selected();
   frame.hidden = !layer?.visible || paintTool !== 'select';
   if (effectPreview) place(effectPreview.output,effectPreview);
-  $('rotateHandle').hidden = layer?.kind !== 'shape';
   if (!frame.hidden) {
     $('rotateHandle').style.top = layer.y*scale < 30 ? '4px' : '';
     place(frame,layer);
@@ -524,6 +524,7 @@ function render() {
   $('count').textContent = state.layers.length;
   $('noLayers').hidden = state.layers.length > 0;
   $('properties').disabled = !layer;
+  $('ratio').checked = resizeRatio[layer?.kind === 'text' ? 'text':'other'];
   for (const key of fields) $(key).value = layer?.[key] ?? '';
   $('elementControls').hidden = !layer?.kind;
   if (layer?.kind) {
@@ -1077,6 +1078,9 @@ function finishGesture(cancelled) {
   else if ([...fields,'angle'].some(key => (selected()?.[key] ?? 0) !== (original[key] ?? 0))) remember(before);
 }
 stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = endGesture;
+$('ratio').onchange = () => {
+  resizeRatio[selected()?.kind === 'text' ? 'text':'other'] = $('ratio').checked;
+};
 for (const key of fields) {
   $(key).onchange = () => {
     const layer = selected(), value = $(key).valueAsNumber;
@@ -1185,8 +1189,9 @@ function setZoom(value) {
 $('zoomRange').oninput = event => setZoom(Number(event.target.value)/100);
 $('zoomFit').onclick = () => setZoom(null);
 function zoomWheel(event) {
-  if (!event.deltaY || gesture || canvasDrag || paintDrag) return;
+  if (!event.ctrlKey || !event.deltaY) return;
   event.preventDefault();
+  if (gesture || canvasDrag || paintDrag) return;
   setZoom(Math.round(scale*20+Math.sign(-event.deltaY))/20);
 }
 viewport.addEventListener('wheel',zoomWheel,{passive:false});
@@ -1283,7 +1288,7 @@ $('project').onchange = async () => {
           !validDimension(item.w) || !validDimension(item.h) || typeof item.visible !== 'boolean') throw new Error();
       const {name,x,y,w,h,visible,kind,color} = item;
       const box = {name,x,y,w,h,visible};
-      if (kind === 'shape' && Number.isFinite(item.angle)) box.angle = ((item.angle%360)+360)%360;
+      if (Number.isFinite(item.angle)) box.angle = ((item.angle%360)+360)%360;
       if (kind !== undefined) {
         if (data.format !== 'capture-layers-v2' || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error();
         if (kind === 'shape' && Object.hasOwn(shapeNames,item.shape) && Number.isInteger(item.stroke) &&
@@ -1326,15 +1331,12 @@ $('png').onclick = async () => {
     context.fillRect(0,0,width,height);
     visible.forEach((layer,index) => {
       const {x,y,w,h} = layer;
-      if (!layer.kind) {
-        context.drawImage(images[index],x,y,w,h);
-        return;
-      }
       context.save();
       context.translate(x+w/2,y+h/2);
       context.rotate((layer.angle ?? 0)*Math.PI/180);
       context.translate(-w/2,-h/2);
-      paintElement(context,layer);
+      if (layer.kind) paintElement(context,layer);
+      else context.drawImage(images[index],0,0,w,h);
       context.restore();
     });
     const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
