@@ -18,8 +18,9 @@
 .text-format{display:flex;gap:5px}.text-format button{min-width:34px;padding:5px 8px}.text-format button[aria-pressed=true]{background:#e5edff;border-color:#7291ef;color:#1a3caa}
 .effect-preview{position:absolute;pointer-events:none;z-index:2;outline:1px dashed #335bea}.effect-preview.round-region{border-radius:50%}.paint-group .effect-confirm{grid-column:1/-1;display:flex;justify-content:flex-end;gap:4px}
 .stage[data-tool=pencil],.stage[data-tool=brush],.stage[data-tool=erase],.stage[data-tool=pencil] .layer,.stage[data-tool=brush] .layer,.stage[data-tool=erase] .layer{cursor:none}.brush-ring{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #162945;box-shadow:0 0 0 1px #ffffffd9}.width-range{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;font-size:13px;padding-bottom:6px}.width-range[hidden]{display:none!important}.width-range input{grid-column:1/-1;width:145px}.tool-popup .width-sample i.round-sample{width:var(--sample-size);height:var(--sample-size);border-radius:50%}
-.paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select],.ribbon-main #quickArrow,.ribbon-main #quickRect{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.more-grid{display:grid;grid-template-columns:repeat(3,max-content);gap:5px}.more-grid button[aria-pressed=true]{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
+.paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select],.ribbon-main #quickArrow,.ribbon-main #quickRect{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
 .paint-group .ribbon-edit-rows{display:grid;gap:4px;align-self:center}.ribbon-edit-rows .ribbon-main{justify-content:flex-start}
+.layer-menu{min-width:150px;padding:5px}.layer-menu button{display:block;width:100%;border:0;text-align:left}.layer-menu hr{border:0;border-top:1px solid #d9dfea;margin:4px 0}
 </style>
 </head>
 <body>
@@ -32,8 +33,8 @@
 <nav class="paint-ribbon" aria-label="이미지 편집 도구">
   <section class="paint-group"><div class="ribbon-main"><button id="paste" title="캡처 붙여넣기 · Ctrl+V">붙여넣기</button><button id="import">이미지 추가</button></div><small>클립보드</small></section>
   <section class="paint-group"><div class="ribbon-edit-rows">
-    <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button id="quickArrow">화살표</button><button id="quickRect">사각형</button><button id="addText">텍스트</button><button id="moreTools" aria-expanded="false" aria-controls="moreOptions">더보기</button></div>
-    <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button><button id="shapesMenu" aria-expanded="false">도형·선</button></div>
+    <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button id="quickArrow">화살표</button><button id="quickRect">사각형</button><button id="addText">텍스트</button><button data-tool="fill" aria-pressed="false">채우기</button></div>
+    <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button><button id="shapesMenu" aria-expanded="false">도형·선</button><button data-tool="crop" aria-pressed="false">레이어 자르기</button></div>
   </div><div id="shapeTiles" class="tool-popup" hidden><select hidden id="shape" aria-label="추가할 도형"><option value="rect">사각형</option><option value="ellipse">타원</option><option value="roundRect">둥근 사각형</option><option value="triangle">삼각형</option><option value="diamond">마름모</option><option value="line">직선</option><option value="arrow">화살표</option></select></div><small>편집 도구</small></section>
   <section class="paint-group"><div class="ribbon-stack">
     <button id="widthMenu" aria-expanded="false">4 px</button><div id="widthOptions" class="tool-popup" hidden><label id="brushWidthControl" class="width-range" hidden>
@@ -59,15 +60,19 @@
     <div id="effectConfirm" class="effect-confirm" hidden><button type="button" id="cancelEffect">취소</button><button type="button" id="commitEffect" class="primary">적용</button></div>
   </div><small>효과</small></section>
 </nav>
-<div id="moreOptions" class="tool-popup" hidden>
-  <strong>추가 도구</strong><div class="more-grid">
-    <button data-tool="crop" aria-pressed="false">레이어 자르기</button>
-    <button id="rotateLeft" title="왼쪽으로 90도">↶ 90°</button><button id="rotateRight" title="오른쪽으로 90도">↷ 90°</button>
-    <button id="flipX">좌우 반전</button><button id="flipY">상하 반전</button>
-  
-    <button data-tool="pencil" aria-pressed="false">연필</button><button data-tool="fill" aria-pressed="false">채우기</button>
-    <button data-tool="erase" aria-pressed="false">지우개</button><button data-tool="picker" aria-pressed="false">스포이드</button><button data-tool="brush" aria-pressed="false">브러시</button>
-  </div>
+<div id="layerMenu" class="tool-popup layer-menu" role="group" aria-label="레이어 작업" hidden>
+  <button id="rotateLeft">왼쪽으로 90° 회전</button>
+  <button id="rotateRight">오른쪽으로 90° 회전</button>
+  <button id="flipX">좌우 반전</button>
+  <button id="flipY">상하 반전</button>
+  <hr>
+  <button data-layer-action="front">맨 앞으로</button>
+  <button data-layer-action="raise">앞으로</button>
+  <button data-layer-action="lower">뒤로</button>
+  <button data-layer-action="back">맨 뒤로</button>
+  <hr>
+  <button data-layer-action="duplicate">복제</button>
+  <button data-layer-action="remove">삭제</button>
 </div>
 <div id="stampOptions" class="tool-popup" hidden></div>
 <main class="layout">
@@ -459,7 +464,7 @@ function render() {
     label.textContent = item.name;
     name.append(thumb,label);
     name.onclick = () => {state.selected = item.id; render();};
-    row.oncontextmenu = event => {event.preventDefault();name.onclick();};
+    row.oncontextmenu = event => openLayerMenu(event,item.id);
     const eye = document.createElement('button');
     eye.className = 'eye';
     eye.textContent = item.visible ? '숨기기':'표시';
@@ -597,7 +602,7 @@ buildTileGroup($('shapeTiles'),'도형',fillableShapes.filter(shape=>!['highligh
 buildTileGroup($('shapeTiles'),'선',lineShapes);
 buildTileGroup($('shapeTiles'),'특수 도형',['highlight','plusCircle']);
 for (const [title,items] of stampGroups) buildTileGroup($('stampOptions'),title,items.map(([id])=>'stamp-'+id));
-for (const [button,panel] of [['shapesMenu','shapeTiles'],['stampsMenu','stampOptions'],['widthMenu','widthOptions'],['moreTools','moreOptions']]) {
+for (const [button,panel] of [['shapesMenu','shapeTiles'],['stampsMenu','stampOptions'],['widthMenu','widthOptions']]) {
   $(button).onclick = () => showPopup($(button),$(panel));
 }
 for (const width of [...Array.from({length:15},(_,i)=>i+1),20,25,30,40,50,75,100]) {
@@ -767,10 +772,35 @@ viewport.ondrop = event => {
 stage.oncontextmenu = event => {
   const id = Number(event.target.dataset.id);
   if (!id || gesture || paintDrag || canvasDrag) return;
+  openLayerMenu(event,id);
+};
+const layerMenu = $('layerMenu');
+const layerActions = [...layerMenu.querySelectorAll('[data-layer-action]')];
+function closeLayerMenu() {
+  layerMenu.hidden = true;
+}
+function openLayerMenu(event,id) {
   event.preventDefault();
+  closePopup();
   state.selected = id;
   chooseTool('select');
+  for (const button of layerActions) button.disabled = $(button.dataset.layerAction).disabled;
+  layerMenu.hidden = false;
+  layerMenu.style.left = Math.max(4,Math.min(event.clientX,window.innerWidth-layerMenu.offsetWidth-4))+'px';
+  layerMenu.style.top = Math.max(4,Math.min(event.clientY,window.innerHeight-layerMenu.offsetHeight-4))+'px';
+  layerMenu.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+}
+for (const button of layerActions) button.onclick = () => {
+  closeLayerMenu();
+  $(button.dataset.layerAction).click();
 };
+document.addEventListener('pointerdown',event => {
+  if (!layerMenu.contains(event.target)) closeLayerMenu();
+});
+document.addEventListener('keydown',event => {
+  if (event.key === 'Escape') closeLayerMenu();
+});
+window.addEventListener('resize',closeLayerMenu);
 function pointerAngle(event,center) {
   return Math.atan2(event.clientY-center.y,event.clientX-center.x)*180/Math.PI;
 }
@@ -1237,9 +1267,6 @@ function chooseTool(tool) {
     syncEffectStrength();
   }
   paintTool = tool;
-  const moreTool = paintButtons.find(button => button.dataset.tool === tool && $('moreOptions').contains(button));
-  $('moreTools').classList.toggle('tool-active',!!moreTool);
-  $('moreTools').textContent = moreTool ? '더보기 · '+moreTool.textContent : '더보기';
   syncWidthMenu();
   stage.dataset.tool = tool;
   for (const button of paintButtons) button.setAttribute('aria-pressed',button.dataset.tool === tool);
@@ -1613,7 +1640,10 @@ function transformImage(operation) {
     saveRaster(layer,output,{w:rotate ? layer.h:layer.w,h:rotate ? layer.w:layer.h});
   } catch (error) {notify(error.message);}
 }
-for (const id of ['rotateLeft','rotateRight','flipX','flipY']) $(id).onclick = () => transformImage(id);
+for (const id of ['rotateLeft','rotateRight','flipX','flipY']) $(id).onclick = () => {
+  closeLayerMenu();
+  transformImage(id);
+};
 
 syncWidthMenu();
 render();
