@@ -21,7 +21,7 @@
 .paint-ribbon{padding:5px 8px}.paint-group{padding:0 7px;gap:4px}.paint-group .ribbon-main{display:flex;align-self:center;gap:4px}.paint-group button{white-space:nowrap}.ribbon-main #paste,.ribbon-main [data-tool=select]{border-color:#becdf2}.tool-active{background:#e5edff;color:#1a3caa;border-color:#7291ef}.layer-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.layer-actions button{padding:5px 2px;white-space:nowrap;font-size:12px}#list{max-height:min(27vh,232px);overflow:auto;overscroll-behavior:contain}.paint-group small{line-height:1.2}
 .paint-group .ribbon-edit-rows{display:grid;gap:4px;align-self:center}.ribbon-edit-rows .ribbon-main{justify-content:flex-start}
 .layer-menu{min-width:150px;padding:5px}.layer-menu button{display:block;width:100%;border:0;text-align:left}.layer-menu hr{border:0;border-top:1px solid #d9dfea;margin:4px 0}
-.ribbon-edit{display:flex;align-items:center;gap:8px}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.paint-group .ribbon-shape-tiles{display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,17px);grid-auto-rows:16px;height:48px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px;min-height:0}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.paint-group .ribbon-shape-scroll{display:grid;gap:0;align-items:stretch;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
+.paint-group .ribbon-edit{align-items:start;gap:10px}.paint-group .ribbon-shapes{display:grid;gap:4px;justify-items:start;border-left:1px solid #d9dfea;padding-left:10px}.ribbon-shapes-label{font-size:12px;font-weight:600;line-height:1.2;color:#526075}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.paint-group .ribbon-shape-tiles{display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,17px);grid-auto-rows:16px;height:48px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px;min-height:0}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.paint-group .ribbon-shape-scroll{display:grid;gap:0;align-items:stretch;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
 </style>
 </head>
 <body>
@@ -36,17 +36,20 @@
   <section class="paint-group">
     <div class="ribbon-edit">
       <div class="ribbon-edit-rows">
-        <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button id="addText">텍스트</button><button data-tool="fill" aria-pressed="false">채우기</button></div>
+        <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button data-tool="drawText" aria-pressed="false">텍스트</button><button data-tool="fill" aria-pressed="false">채우기</button></div>
         <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button></div>
         <div class="ribbon-main"><button data-tool="crop" aria-pressed="false">레이어 자르기</button></div>
       </div>
-      <div class="ribbon-shape-picker" role="group" aria-label="도형·선">
+      <section class="ribbon-shapes" aria-labelledby="ribbonShapesLabel">
+        <span class="ribbon-shapes-label" id="ribbonShapesLabel">도형·선</span>
+        <div class="ribbon-shape-picker">
         <div id="shapeTiles" class="ribbon-shape-tiles" aria-label="도형·선 목록"></div>
         <div class="ribbon-shape-scroll">
           <button id="shapesUp" aria-label="이전 도형 보기" title="이전 도형 보기" aria-controls="shapeTiles">▴</button>
           <button id="shapesDown" aria-label="다음 도형 보기" title="다음 도형 보기" aria-controls="shapeTiles">▾</button>
         </div>
-      </div>
+        </div>
+      </section>
     </div>
     <small>편집 도구</small>
   </section>
@@ -678,7 +681,6 @@ for (const width of [...Array.from({length:15},(_,i)=>i+1),20,25,30,40,50,75,100
   widthPresets.push({button,sample,size:width});
   $('widthOptions').append(button);
 }
-$('addText').onclick = () => addElement('text');
 function updateElement(layer, patch) {
   if (!Object.keys(patch).some(key => layer[key] !== patch[key])) return;
   edit(() => Object.assign(layer,patch));
@@ -1274,7 +1276,7 @@ let paintTool = 'select';
 let paintDrag = null;
 const paintButtons = [...document.querySelectorAll('[data-tool]')];
 const paintMessages = {
-  select:'', drawShape:'캔버스에서 드래그해 위치와 크기를 지정하세요.', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
+  select:'', drawText:'캔버스에서 드래그해 텍스트 상자의 위치와 크기를 지정하세요.', drawShape:'캔버스에서 드래그해 위치와 크기를 지정하세요.', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
   erase:'오른쪽에서 지울 이미지·연필·브러시 레이어를 선택하고, 지울 부분을 드래그하세요.',
   crop:'선택한 이미지 레이어에서 남길 영역을 드래그하세요.',
   canvasCrop:'새 이미지 레이어로 추가할 영역을 사각형으로 드래그하세요.',
@@ -1427,7 +1429,7 @@ function drawStroke(drag, to) {
   drag.bounds.bottom = Math.max(drag.bounds.bottom,to.y);
   drag.previous = to;
 }
-const regionTools = ['crop','canvasCrop','mosaic','blur','drawShape'];
+const regionTools = ['crop','canvasCrop','mosaic','blur','drawShape','drawText'];
 function startPaint(event) {
   if (event.button !== 0 || paintDrag || gesture || canvasDrag || event.target === $('emptyImport')) return;
   const at = point(event);
@@ -1510,6 +1512,10 @@ function endPaint(event) {
   try {
     if (['mosaic','blur'].includes(drag.tool)) {
       startEffectPreview(drag);
+    } else if (drag.tool === 'drawText') {
+      const bounds = cropBounds(drag,drag.previous);
+      if (bounds.w < 2 || bounds.h < 2) return;
+      addElement('text',undefined,bounds);
     } else if (drag.tool === 'drawShape') {
       const bounds = cropBounds(drag,drag.previous);
       if (lineShapes.includes(drag.shape)) {
@@ -1635,8 +1641,8 @@ $('commitEffect').onclick = () => {
 };
 document.addEventListener('keydown',event => {
   if (event.key === 'Escape' && effectPreview && !paintDrag) cancelEffectPreview();
-  if (event.key === 'Escape' && paintTool === 'drawShape') {
-    if (paintDrag?.tool === 'drawShape') {
+  if (event.key === 'Escape' && ['drawShape','drawText'].includes(paintTool)) {
+    if (paintDrag?.tool === paintTool) {
       const {pointer,preview} = paintDrag;
       paintDrag = null;
       preview.remove();
