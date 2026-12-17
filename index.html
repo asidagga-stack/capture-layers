@@ -129,6 +129,14 @@
           <button type="button" data-format="strike" aria-label="취소선" title="취소선" aria-pressed="false"><s>S</s></button>
         </div>
         <label id="textControl">텍스트 내용<textarea id="textContent" rows="3" maxlength="2000"></textarea></label>
+        <label id="fontFaceControl">글꼴
+          <select id="fontFace">
+            <option value="malgun">맑은 고딕 (기본)</option>
+            <option value="dotum">돋움</option>
+            <option value="batang">바탕</option>
+            <option value="gulim">굴림</option>
+          </select>
+        </label>
         <label id="fontControl">글자 크기 (px) <input id="fontSize" type="number" min="8" max="512"></label>
       </form>
     </section>
@@ -151,11 +159,13 @@ let zoomScale = null;
 let scale = 1, gesture = null, canvasDrag = null, nextId = 1;
 const past = [], future = [];
 let textEditLayer = null;
+let keyboardMove = null;
 const snapshot = () => ({...state,layers:state.layers.map(layer => ({...layer}))});
 const selected = () => state.layers.find(layer => layer.id === state.selected);
 const notify = message => { $('message').textContent = message; };
 function remember(before) {
   textEditLayer = null;
+  keyboardMove = null;
   past.push(before);
   if (past.length > 35) past.shift();
   future.length = 0;
@@ -172,6 +182,7 @@ function historyStep(from,to) {
   if (effectPreview) {cancelEffectPreview();return;}
   if (!from.length) return;
   textEditLayer = null;
+  keyboardMove = null;
   to.push(snapshot());
   state = from.pop();
   render();
@@ -266,6 +277,13 @@ function traceCallout(ctx, shape, inset, w, h, endX, endY) {
   }
   ctx.closePath();
 }
+const fontFamilies = {
+  malgun:'"Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif',
+  dotum:'Dotum, 돋움, "Malgun Gothic", sans-serif',
+  batang:'Batang, 바탕, "AppleMyungjo", serif',
+  gulim:'Gulim, 굴림, "Malgun Gothic", sans-serif'
+};
+const normalizeFontFace = value => Object.hasOwn(fontFamilies,value) ? value:'malgun';
 const textFormats = ['bold','italic','underline','strike'];
 const formatButtons = [...$('textFormat').querySelectorAll('[data-format]')];
 function paintTextLine(ctx,line,y,layer) {
@@ -292,7 +310,7 @@ function paintElement(ctx, layer) {
     ctx.rect(0,0,w,h);
     ctx.clip();
     ctx.font = (layer.italic ? 'italic ' : '') + (layer.bold ? '700 ' : '') +
-      layer.fontSize + 'px "Malgun Gothic", system-ui, sans-serif';
+      layer.fontSize + 'px ' + fontFamilies[normalizeFontFace(layer.fontFace)];
     ctx.textBaseline = 'top';
     const lineHeight = layer.fontSize * 1.25;
     let y = Math.max(2,Math.ceil(layer.fontSize*.1));
@@ -520,9 +538,10 @@ function render() {
     $('strokeControl').hidden = isText;
     $('filled').checked = layer.filled ?? false;
     $('stroke').value = layer.stroke ?? 4;
-    for (const id of ['textControl','fontControl']) $(id).hidden = !isText;
+    for (const id of ['textControl','fontControl','fontFaceControl']) $(id).hidden = !isText;
     $('textContent').value = layer.text ?? '';
     $('fontSize').value = layer.fontSize ?? 24;
+    $('fontFace').value = normalizeFontFace(layer.fontFace);
   }
   $('canvasW').value = state.width;
   $('canvasH').value = state.height;
@@ -737,6 +756,10 @@ $('textContent').oninput = event => {
   if (image) paintLayerPreview(image,layer);
 };
 $('textContent').onblur = () => {textEditLayer = null;};
+$('fontFace').onchange = () => {
+  const layer = selected();
+  if (layer?.kind === 'text') updateElement(layer,{fontFace:normalizeFontFace($('fontFace').value)});
+};
 $('fontSize').onchange = () => {
   const layer = selected(), size = $('fontSize').valueAsNumber;
   if (layer?.kind !== 'text') return;
@@ -1105,8 +1128,40 @@ $('duplicate').onclick = () => {
 };
 $('undo').onclick = () => historyStep(past,future);
 $('redo').onclick = () => historyStep(future,past);
+const arrowMovement = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+function moveSelectedWithArrow(event) {
+  const layer = selected();
+  if (!layer?.visible || paintTool !== 'select' || effectPreview || !layerMenu.hidden) return;
+  event.preventDefault();
+  const [dx,dy] = arrowMovement[event.key];
+  const step = event.shiftKey ? 10 : 1;
+  const x = dx ? clamp(layer.x+dx*step,1-layer.w,state.width-1) : layer.x;
+  const y = dy ? clamp(layer.y+dy*step,1-layer.h,state.height-1) : layer.y;
+  if (x === layer.x && y === layer.y) return;
+  if (!event.repeat || keyboardMove?.layer !== layer || keyboardMove.key !== event.key) {
+    remember(snapshot());
+    keyboardMove = {layer,key:event.key};
+    $('undo').disabled = false;
+    $('redo').disabled = true;
+  }
+  layer.x = x;
+  layer.y = y;
+  const element = stage.querySelector('.layer[data-id="'+layer.id+'"]');
+  if (element) place(element,layer);
+  if (!frame.hidden) {
+    $('rotateHandle').style.top = layer.y*scale < 30 ? '4px' : '';
+    place(frame,layer);
+  }
+  $('x').value = x;
+  $('y').value = y;
+}
 document.addEventListener('keydown',event => {
-  if (gesture || canvasDrag || paintDrag || event.target.matches('input,select,textarea,[contenteditable]')) return;
+  if (event.defaultPrevented || event.isComposing || gesture || canvasDrag || paintDrag ||
+      event.target.closest?.('input,select,textarea,[contenteditable]')) return;
+  if (!event.ctrlKey && !event.metaKey && !event.altKey && Object.hasOwn(arrowMovement,event.key)) {
+    moveSelectedWithArrow(event);
+    return;
+  }
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
     event.preventDefault();
@@ -1240,7 +1295,7 @@ $('project').onchange = async () => {
         if (kind === 'text' && typeof item.text === 'string' && item.text.length <= 2000 &&
             Number.isInteger(item.fontSize) && item.fontSize >= 8 && item.fontSize <= 512) {
           const formats = Object.fromEntries(textFormats.map(format => [format,item[format] === true]));
-          return {...box,kind,color,text:item.text,fontSize:item.fontSize,...formats};
+          return {...box,kind,color,text:item.text,fontSize:item.fontSize,fontFace:normalizeFontFace(item.fontFace),...formats};
         }
         throw new Error();
       }
