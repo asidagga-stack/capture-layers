@@ -39,7 +39,7 @@
       <div class="ribbon-edit-rows">
         <div class="ribbon-main"><button data-tool="select" aria-pressed="true">선택</button><button data-tool="drawText" aria-pressed="false">텍스트</button></div>
         <div class="ribbon-main"><button data-tool="canvasCrop" aria-pressed="false" title="선택 영역을 새 이미지 레이어로 추가">영역 자르기</button><button id="stampsMenu" aria-expanded="false">스탬프</button></div>
-        <div class="ribbon-main"><button data-tool="crop" aria-pressed="false">레이어 자르기</button></div>
+        <div class="ribbon-main"><button data-tool="pickCrop" aria-pressed="false">레이어 편집</button></div>
       </div>
       <section class="ribbon-shapes" aria-labelledby="ribbonShapesLabel">
         <span class="ribbon-shapes-label" id="ribbonShapesLabel">도형·선</span>
@@ -117,6 +117,7 @@
       <fieldset id="properties" disabled><div class="fields">
         <label>가로 위치 (px)<input id="x" type="number" step="1"></label><label>세로 위치 (px)<input id="y" type="number" step="1"></label>
         <label>너비 (px)<input id="w" type="number" step="1" min="1"></label><label>높이 (px)<input id="h" type="number" step="1" min="1"></label>
+        <label id="stampSizeControl" hidden>스탬프 크기 (1–10)<input id="stampSize" type="number" min="1" max="10" step="1" value="5"></label>
       </div><label class="check"><input id="ratio" type="checkbox" checked> 가로세로 비율 유지</label></fieldset>
       <form id="elementControls" class="element-controls" hidden>
         <label><span id="colorLabel">색상</span> <input id="elementColor" type="color"></label>
@@ -489,6 +490,16 @@ function renderStage() {
     place(frame,layer);
   }
 }
+const stampPixels = level => 56 + (level-5)*8;
+const isStamp = layer => layer?.kind === 'shape' && layer.shape.startsWith('stamp-');
+function chooseCropLayer(layer) {
+  if (!layer?.visible || layer.kind) {
+    notify('편집 할 레이어를 선택하세요. 표시된 이미지 레이어를 선택할 수 있습니다.');
+    return;
+  }
+  state.selected = layer.id;
+  chooseTool('crop');
+}
 function render() {
   if (selected()) stage.classList.remove('canvas-selected');
   renderStage();
@@ -514,7 +525,10 @@ function render() {
     const label = document.createElement('span');
     label.textContent = item.name;
     name.append(thumb,label);
-    name.onclick = () => {state.selected = item.id; render();};
+    name.onclick = () => {
+      if (paintTool === 'pickCrop' || paintTool === 'crop') chooseCropLayer(item);
+      else {state.selected = item.id; render();}
+    };
     row.oncontextmenu = event => openLayerMenu(event,item.id);
     const eye = document.createElement('button');
     eye.className = 'eye';
@@ -529,6 +543,8 @@ function render() {
   $('properties').disabled = !layer;
   $('ratio').checked = resizeRatio[layer?.kind === 'text' ? 'text':'other'];
   for (const key of fields) $(key).value = layer?.[key] ?? '';
+  $('stampSizeControl').hidden = !isStamp(layer);
+  if (isStamp(layer)) $('stampSize').value = clamp(Math.round((Math.max(layer.w,layer.h)-56)/8)+5,1,10);
   $('elementControls').hidden = !layer?.kind;
   if (layer?.kind) {
     const isText = layer.kind === 'text';
@@ -560,7 +576,7 @@ function addElement(kind, shape = 'rect', placement) {
   const isText = kind === 'text';
   const stampKey = shape.startsWith('stamp-') ? shape.slice(6):'';
   const square = !isText && (stampKey || ['circle','plusCircle'].includes(shape));
-  const side = Math.min(state.width,state.height,stampKey ? 56:100);
+  const side = Math.min(state.width,state.height,stampKey ? stampPixels(5):100);
   const w = square ? side:Math.min(state.width,isText ? 320:160);
   const h = square ? side:Math.min(state.height,isText ? 90:100);
   const id = nextId++;
@@ -1105,6 +1121,14 @@ for (const key of fields) {
     });
   };
 }
+$('stampSize').onchange = () => {
+  const layer = selected(), value = $('stampSize').valueAsNumber;
+  if (!isStamp(layer)) return;
+  if (!Number.isFinite(value)) {render();return;}
+  const size = stampPixels(clamp(Math.round(value),1,10));
+  if (layer.w === size && layer.h === size) {render();return;}
+  edit(() => {layer.w = size;layer.h = size;});
+};
 function reorder(step) {
   const index = state.layers.indexOf(selected());
   if (index<0) return;
@@ -1395,6 +1419,7 @@ const paintButtons = [...document.querySelectorAll('[data-tool]')];
 const paintMessages = {
   select:'', drawText:'캔버스에서 드래그해 텍스트 상자의 위치와 크기를 지정하세요.', drawShape:'캔버스에서 드래그해 위치와 크기를 지정하세요.', pencil:'캔버스에 선을 그리면 새 레이어가 추가됩니다.', brush:'캔버스에 그리면 새 레이어가 추가됩니다.',
   erase:'오른쪽에서 지울 이미지·연필·브러시 레이어를 선택하고, 지울 부분을 드래그하세요.',
+  pickCrop:'편집 할 레이어를 선택하세요',
   crop:'선택한 이미지 레이어에서 남길 영역을 드래그하세요.',
   canvasCrop:'새 이미지 레이어로 추가할 영역을 사각형으로 드래그하세요.',
   mosaic:'모자이크를 적용할 영역을 드래그하세요.', blur:'흐리게 할 영역을 드래그하세요.',
@@ -1441,7 +1466,7 @@ function chooseTool(tool) {
   for (const [index,shape] of shapeOrder.entries()) {
     shapeTiles.children[index].setAttribute('aria-pressed',tool === 'drawShape' && shape === drawingShape);
   }
-  for (const button of paintButtons) button.setAttribute('aria-pressed',button.dataset.tool === tool);
+  for (const button of paintButtons) button.setAttribute('aria-pressed',button.dataset.tool === (tool === 'crop' ? 'pickCrop':tool));
   notify(paintMessages[tool]);
   render();
 }
@@ -1449,7 +1474,8 @@ for (const button of paintButtons) {
   button.onclick = () => {
     const tool = button.dataset.tool;
     closePopup();
-    chooseTool(tool === paintTool ? 'select' : tool);
+    if (tool === 'pickCrop' && paintTool !== 'pickCrop' && paintTool !== 'crop') state.selected = null;
+    chooseTool(tool === paintTool || (tool === 'pickCrop' && paintTool === 'crop') ? 'select' : tool);
   };
 }
 const swatchColors = [['검정','#000000'],['회색','#737985'],['빨강','#e63946'],['주황','#ff891c'],['노랑','#ffca28'],['초록','#279747'],['파랑','#335bea'],['보라','#8549be'],['흰색','#ffffff'],['연회색','#c9ced9'],['분홍','#f58cab'],['베이지','#ecc49c'],['연노랑','#fff0a8'],['연두','#a8d959'],['하늘','#80caff'],['연보라','#c2a4e1']];
@@ -1550,9 +1576,15 @@ function drawStroke(drag, to) {
 const regionTools = ['crop','canvasCrop','mosaic','blur','drawShape','drawText'];
 function startPaint(event) {
   if (event.button !== 0 || paintDrag || gesture || canvasDrag || event.target === $('emptyImport')) return;
+  if (paintTool === 'pickCrop') {
+    event.preventDefault();
+    const id = Number(event.target.dataset.id);
+    chooseCropLayer(state.layers.find(item => item.id === id));
+    return;
+  }
   const at = point(event);
   let layer = selected();
-  if (['fill','erase','crop'].includes(paintTool) && !layer?.visible) {
+  if (['fill','erase'].includes(paintTool) && !layer?.visible) {
     const id = Number(event.target.dataset.id);
     layer = state.layers.find(item => item.id === id);
     if (layer) state.selected = layer.id;
@@ -1762,6 +1794,7 @@ document.addEventListener('keydown',event => {
     stage.classList.remove('canvas-selected');
     notify('');
   }
+  if (event.key === 'Escape' && !paintDrag && ['pickCrop','crop'].includes(paintTool)) chooseTool('select');
   if (event.key === 'Escape' && effectPreview && !paintDrag) cancelEffectPreview();
   if (event.key === 'Escape' && ['drawShape','drawText'].includes(paintTool)) {
     if (paintDrag?.tool === paintTool) {
