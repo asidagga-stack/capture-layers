@@ -23,6 +23,7 @@
 .layer-menu{min-width:150px;padding:5px}.layer-menu button{display:block;width:100%;border:0;text-align:left}.layer-menu hr{border:0;border-top:1px solid #d9dfea;margin:4px 0}
 .paint-group .ribbon-edit{align-items:start;gap:10px}.paint-group .ribbon-shapes{display:grid;gap:4px;justify-items:start;border-left:1px solid #d9dfea;padding-left:10px}.ribbon-shapes-label{font-size:12px;font-weight:600;line-height:1.2;color:#526075}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.paint-group .ribbon-shape-tiles{display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,17px);grid-auto-rows:16px;height:48px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px;min-height:0}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.paint-group .ribbon-shape-scroll{display:grid;gap:0;align-items:stretch;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
 .stage.canvas-selected::after{content:'';position:absolute;inset:0;border:2px dashed #335bea;pointer-events:none;z-index:6}
+.layer-color-header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.layer-color-picker{position:relative;padding:4px 8px;border:1px solid #ccd5e4;border-radius:6px;background:white}.layer-color-picker input{position:absolute;inset:0;opacity:0;width:100%!important;height:100%!important;cursor:pointer}.layer-color-picker:focus-within{outline:2px solid #335bea;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -120,8 +121,8 @@
         <label id="stampSizeControl" hidden>스탬프 크기 (1–10)<input id="stampSize" type="number" min="1" max="10" step="1" value="5"></label>
       </div><label class="check"><input id="ratio" type="checkbox" checked> 가로세로 비율 유지</label></fieldset>
       <form id="elementControls" class="element-controls" hidden>
-        <label><span id="colorLabel">색상</span> <input id="elementColor" type="color"></label>
-        <div id="textPalette" class="text-palette" role="group" aria-label="자주 쓰는 글자 색상" hidden></div>
+        <div class="layer-color-header"><span id="colorLabel">색상</span><label class="layer-color-picker">색 편집<input id="elementColor" type="color" aria-label="색 편집"></label></div>
+        <div id="textPalette" class="text-palette" role="group" aria-label="자주 쓰는 레이어 색상" hidden></div>
         <label id="fillControl" class="check"><input id="filled" type="checkbox"> 도형 채우기</label>
         <label id="strokeControl">선 굵기 (px) <input id="stroke" type="number" min="1" max="100" value="4"></label>
         <div id="textFormat" class="text-format" role="group" aria-label="글자 서식" hidden>
@@ -157,8 +158,8 @@ const fields = ['x','y','w','h'];
 const resizeRatio = {text:false,other:true};
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const dimension = value => clamp(Math.round(value), 1, 8192);
-let state = {width:1550,height:845,layers:[],selected:null};
-let zoomScale = null;
+let state = {width:1511,height:657,layers:[],selected:null};
+let zoomScale = 1;
 let scale = 1, gesture = null, canvasDrag = null, nextId = 1;
 const past = [], future = [];
 let textEditLayer = null;
@@ -550,7 +551,7 @@ function render() {
     const isText = layer.kind === 'text';
     $('colorLabel').textContent = isText ? '글자 색상' : '도형 색상';
     $('elementColor').value = layer.color;
-    $('textPalette').hidden = !isText;
+    $('textPalette').hidden = false;
     $('textFormat').hidden = !isText;
     for (const button of formatButtons) button.setAttribute('aria-pressed',!!layer[button.dataset.format]);
     for (const swatch of $('textPalette').children) swatch.setAttribute('aria-pressed',swatch.dataset.color === layer.color.toLowerCase());
@@ -1499,7 +1500,7 @@ for (const [name,color] of swatchColors) {
     }
   }));
   $('textPalette').append(makeSwatch(name,color,() => {
-    if (selected()?.kind !== 'text') return;
+    if (!selected()?.kind) return;
     $('elementColor').value = color;
     $('elementColor').onchange();
   }));
@@ -1577,10 +1578,9 @@ const regionTools = ['crop','canvasCrop','mosaic','blur','drawShape','drawText']
 function startPaint(event) {
   if (event.button !== 0 || paintDrag || gesture || canvasDrag || event.target === $('emptyImport')) return;
   if (paintTool === 'pickCrop') {
-    event.preventDefault();
-    const id = Number(event.target.dataset.id);
+    const id = Number(event.target.closest('.layer')?.dataset.id);
     chooseCropLayer(state.layers.find(item => item.id === id));
-    return;
+    if (paintTool !== 'crop') return;
   }
   const at = point(event);
   let layer = selected();
@@ -1632,9 +1632,18 @@ function startPaint(event) {
     notify(error.message);
   }
 }
+function cropLayerExtent(layer) {
+  if (!layer.angle) return layer;
+  const angle = layer.angle*Math.PI/180;
+  const w = Math.abs(layer.w*Math.cos(angle))+Math.abs(layer.h*Math.sin(angle));
+  const h = Math.abs(layer.w*Math.sin(angle))+Math.abs(layer.h*Math.cos(angle));
+  const x = Math.floor(layer.x+(layer.w-w)/2+1e-8);
+  const y = Math.floor(layer.y+(layer.h-h)/2+1e-8);
+  return {x,y,w:Math.ceil(layer.x+(layer.w+w)/2-1e-8)-x,h:Math.ceil(layer.y+(layer.h+h)/2-1e-8)-y};
+}
 function cropBounds(drag,to) {
   const {start} = drag;
-  const layer = drag.layer ?? {x:0,y:0,w:state.width,h:state.height};
+  const layer = drag.layer ? cropLayerExtent(drag.layer) : {x:0,y:0,w:state.width,h:state.height};
   const left = Math.max(layer.x,Math.floor(Math.min(start.x,to.x)));
   const top = Math.max(layer.y,Math.floor(Math.min(start.y,to.y)));
   const right = Math.min(layer.x+layer.w,Math.ceil(Math.max(start.x,to.x)));
@@ -1686,9 +1695,15 @@ function endPaint(event) {
     } else if (drag.tool === 'crop') {
       const {x,y,w,h} = cropBounds(drag,drag.previous);
       if (w<2 || h<2) return;
+      const layer = drag.layer;
+      const image = stage.querySelector('.layer[data-id="'+layer.id+'"]');
+      if (!image?.complete || !image.naturalWidth) throw new Error('이미지를 불러오는 중입니다.');
       const canvas = raster(w,h);
-      canvas.getContext('2d').drawImage(layerRaster(drag.layer),x-drag.layer.x,y-drag.layer.y,w,h,0,0,w,h);
-      saveRaster(drag.layer,canvas,{x,y});
+      const context = canvas.getContext('2d');
+      context.translate(layer.x-x+layer.w/2,layer.y-y+layer.h/2);
+      if (layer.angle) context.rotate(layer.angle*Math.PI/180);
+      context.drawImage(image,-layer.w/2,-layer.h/2,layer.w,layer.h);
+      saveRaster(layer,canvas,{x,y,angle:0});
       chooseTool('select');
     } else if (drag.layer) {
       saveRaster(drag.layer,drag.canvas);
