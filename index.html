@@ -25,14 +25,13 @@
 .stage.canvas-selected::after{content:'';position:absolute;inset:0;border:2px dashed #335bea;pointer-events:none;z-index:6}
 .layer-color-header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.layer-color-picker{position:relative;padding:4px 8px;border:1px solid #ccd5e4;border-radius:6px;background:white}.layer-color-picker input{position:absolute;inset:0;opacity:0;width:100%!important;height:100%!important;cursor:pointer}.layer-color-picker:focus-within{outline:2px solid #335bea;outline-offset:2px}
 .stage[data-tool=pickCrop] #frame,.stage[data-tool=crop] #frame{border-style:dashed}.stage[data-tool=pickCrop] #frame button,.stage[data-tool=crop] #frame button{visibility:hidden}.stage[data-tool=pickCrop] .layer{cursor:pointer}#layerEditHint{margin-bottom:8px}
+.bar{padding:3px 8px;gap:3px;flex-wrap:nowrap}.bar .brand{font-size:13px;gap:6px;margin-right:6px;white-space:nowrap}.bar .logo{width:20px;height:20px;border-radius:5px;font-size:12px}.bar .history-icon{display:grid;place-items:center;width:24px;height:24px;padding:0;border-color:transparent;background:transparent;color:#325da8;font-size:20px;line-height:1}.bar .history-icon:disabled{opacity:.35}.paint-group.ribbon-files{margin-left:auto;grid-template-rows:1fr}
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="brand"><span class="logo" aria-hidden="true">▱</span>캡처 레이어</div>
-  <button id="undo" title="Ctrl+Z">실행 취소</button><button id="redo" title="Ctrl+Shift+Z">다시 실행</button>
-  <div class="spacer"></div>
-  <button id="open">작업 열기</button><button id="save" title="레이어를 유지하는 편집용 파일">레이어 저장 (JSON)</button><button class="primary" id="png" title="이미지 한 장으로 저장">PNG 내보내기</button>
+  <button id="undo" class="history-icon" title="실행 취소 · Ctrl+Z" aria-label="실행 취소">↶</button><button id="redo" class="history-icon" title="다시 실행 · Ctrl+Shift+Z" aria-label="다시 실행">↷</button>
 </header>
 <nav class="paint-ribbon" aria-label="이미지 편집 도구">
   <section class="paint-group"><div class="ribbon-main"><button id="paste" title="캡처 붙여넣기 · Ctrl+V">붙여넣기</button><button id="import">이미지 추가</button></div><small>클립보드</small></section>
@@ -79,6 +78,9 @@
     </label>
     <div id="effectConfirm" class="effect-confirm is-inactive"><button type="button" id="cancelEffect">취소</button><button type="button" id="commitEffect" class="primary">적용</button></div>
   </div><small>효과</small></section>
+  <section class="paint-group ribbon-files" aria-label="파일">
+    <div class="ribbon-main"><button id="open">작업 열기</button><button id="save" title="레이어를 유지하는 편집용 파일">레이어 저장 (JSON)</button><button class="primary" id="png" title="이미지 한 장으로 저장">PNG 내보내기</button></div>
+  </section>
 </nav>
 <div id="layerMenu" class="tool-popup layer-menu" role="group" aria-label="레이어 작업" hidden>
   <button id="rotateLeft">왼쪽으로 90° 회전</button>
