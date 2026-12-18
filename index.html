@@ -840,8 +840,30 @@ function importImages(files,clipboard=false) {
     notify(images.length+'개 레이어 추가'+(failed ? ' · '+failed+'개 파일 열기 실패':''));
   });
 }
+const layerClipboardType = 'application/x-capture-layers';
+let copiedLayer = null;
+let layerClipboardToken = '';
+document.addEventListener('copy',event => {
+  if (event.defaultPrevented || !event.clipboardData ||
+      event.target.closest?.('input,select,textarea,[contenteditable]') ||
+      stage.classList.contains('canvas-selected')) return;
+  const layer = selected();
+  if (!layer) return;
+  const token = crypto.randomUUID();
+  event.clipboardData.setData(layerClipboardType,token);
+  event.preventDefault();
+  copiedLayer = {...layer};
+  layerClipboardToken = token;
+  notify('선택한 레이어를 복사했습니다. Ctrl+V로 붙여넣으세요.');
+});
 document.addEventListener('paste',event => {
   const clipboard = event.clipboardData;
+  if (copiedLayer && clipboard?.getData(layerClipboardType) === layerClipboardToken) {
+    if (event.target.closest?.('input,select,textarea,[contenteditable]')) return;
+    event.preventDefault();
+    duplicateLayer(copiedLayer);
+    return;
+  }
   const images = [...(clipboard?.files ?? [])].filter(file => file.type.startsWith('image/'));
   if (!images.length) {
     for (const item of clipboard?.items ?? []) {
@@ -1161,16 +1183,18 @@ $('remove').onclick = () => {
     state.selected = state.layers[Math.min(index,state.layers.length-1)]?.id ?? null;
   });
 };
-$('duplicate').onclick = () => {
-  const layer = selected();
+function duplicateLayer(layer) {
   if (!layer) return;
+  const sourceIndex = state.layers.findIndex(item => item.id === layer.id);
   edit(() => {
     const id = nextId++;
     const x = clamp(layer.x+16,1-layer.w,state.width-1), y = clamp(layer.y+16,1-layer.h,state.height-1);
-    state.layers.splice(state.layers.indexOf(layer)+1,0,{...layer,id,name:layer.name+' 복사',x,y});
+    const insertAt = sourceIndex < 0 ? state.layers.length : sourceIndex+1;
+    state.layers.splice(insertAt,0,{...layer,id,name:layer.name+' 복사',x,y});
     state.selected = id;
   });
-};
+}
+$('duplicate').onclick = () => duplicateLayer(selected());
 $('undo').onclick = () => historyStep(past,future);
 $('redo').onclick = () => historyStep(future,past);
 const arrowMovement = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
@@ -1209,6 +1233,7 @@ document.addEventListener('keydown',event => {
   }
   const key = event.key.toLowerCase();
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && (key === 'a' || key === 'c')) {
+    if (key === 'c' && selected() && !stage.classList.contains('canvas-selected')) return;
     event.preventDefault();
     if (event.repeat) return;
     if (key === 'a') {
