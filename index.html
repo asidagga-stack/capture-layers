@@ -24,6 +24,7 @@
 .paint-group .ribbon-edit{align-items:start;gap:10px}.paint-group .ribbon-shapes{display:grid;gap:4px;justify-items:start;border-left:1px solid #d9dfea;padding-left:10px}.ribbon-shapes-label{font-size:12px;font-weight:600;line-height:1.2;color:#526075}.ribbon-shape-picker{display:flex;border:1px solid #cdd7e8;border-radius:5px;background:white;overflow:hidden}.paint-group .ribbon-shape-tiles{display:grid;gap:0;align-items:stretch;grid-template-columns:repeat(7,17px);grid-auto-rows:16px;height:48px;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}.ribbon-shape-tiles button,.ribbon-shape-scroll button{padding:0;border:0;border-radius:3px;min-height:0}.ribbon-shape-tiles button canvas{display:block;margin:auto;pointer-events:none}.ribbon-shape-tiles button:focus-visible{outline-offset:-2px}.paint-group .ribbon-shape-scroll{display:grid;gap:0;align-items:stretch;grid-template-rows:1fr 1fr;border-left:1px solid #e1e6f0}.ribbon-shape-scroll button{width:19px}.ribbon-shape-scroll button[aria-disabled=true]{color:#a1aab9;cursor:default}
 .stage.canvas-selected::after{content:'';position:absolute;inset:0;border:2px dashed #335bea;pointer-events:none;z-index:6}
 .layer-color-header{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}.layer-color-picker{position:relative;padding:4px 8px;border:1px solid #ccd5e4;border-radius:6px;background:white}.layer-color-picker input{position:absolute;inset:0;opacity:0;width:100%!important;height:100%!important;cursor:pointer}.layer-color-picker:focus-within{outline:2px solid #335bea;outline-offset:2px}
+.stage[data-tool=pickCrop] #frame,.stage[data-tool=crop] #frame{border-style:dashed}.stage[data-tool=pickCrop] #frame button,.stage[data-tool=crop] #frame button{visibility:hidden}.stage[data-tool=pickCrop] .layer{cursor:pointer}#layerEditHint{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -111,7 +112,7 @@
     <div class="status"><span id="message" role="status"></span><span id="dimensions"></span><div class="zoom-controls"><details class="zoom-pop"><summary id="zoomLabel">확대 · 맞춤</summary><div class="zoom-popup"><input id="zoomRange" type="range" min="10" max="400" step="5" value="100" aria-label="캔버스 확대율"><button type="button" id="zoomFit">맞춤</button></div></details></div></div>
   </div>
   <aside class="sidebar">
-    <section class="section"><h2>레이어 <span id="count" class="count"></span></h2><p id="noLayers" class="hint">이미지, 도형, 텍스트가 여기에 표시됩니다.</p><div id="list"></div>
+    <section class="section"><h2>레이어 <span id="count" class="count"></span></h2><p id="noLayers" class="hint">이미지, 도형, 텍스트가 여기에 표시됩니다.</p><p id="layerEditHint" class="hint" role="status" hidden></p><div id="list"></div>
       <div class="actions layer-actions" aria-label="레이어 순서와 관리"><button id="front">맨 앞으로</button><button id="raise">앞으로</button><button id="lower">뒤로</button><button id="back">맨 뒤로</button><button id="duplicate">복제</button><button id="remove">삭제</button></div>
     </section>
     <section class="section"><h2>선택 레이어</h2>
@@ -484,7 +485,7 @@ function renderStage() {
     stage.insertBefore(image,frame);
   }
   const layer = selected();
-  frame.hidden = !layer?.visible || paintTool !== 'select';
+  frame.hidden = !layer?.visible || !['select','pickCrop','crop'].includes(paintTool);
   if (effectPreview) place(effectPreview.output,effectPreview);
   if (!frame.hidden) {
     $('rotateHandle').style.top = layer.y*scale < 30 ? '4px' : '';
@@ -494,17 +495,22 @@ function renderStage() {
 const stampPixels = level => 56 + (level-5)*8;
 const isStamp = layer => layer?.kind === 'shape' && layer.shape.startsWith('stamp-');
 function chooseCropLayer(layer) {
-  if (!layer?.visible || layer.kind) {
-    notify('편집 할 레이어를 선택하세요. 표시된 이미지 레이어를 선택할 수 있습니다.');
-    return;
-  }
+  if (!layer) return;
   state.selected = layer.id;
-  chooseTool('crop');
+  chooseTool(layer.visible && !layer.kind ? 'crop':'pickCrop');
 }
 function render() {
   if (selected()) stage.classList.remove('canvas-selected');
   renderStage();
   const layer = selected(), index = state.layers.indexOf(layer);
+  const editHint = $('layerEditHint');
+  editHint.hidden = paintTool !== 'pickCrop' && paintTool !== 'crop';
+  if (!editHint.hidden) {
+    if (paintTool === 'crop' && layer?.visible) editHint.textContent = layer.name+' 선택됨. 남길 영역을 드래그하세요.';
+    else if (layer && !layer.visible) editHint.textContent = layer.name+' 선택됨. 자르려면 레이어를 먼저 표시하세요.';
+    else if (layer?.kind) editHint.textContent = layer.name+' 선택됨. 자르려면 이미지 레이어를 선택하세요.';
+    else editHint.textContent = '캔버스 또는 아래 목록에서 이미지 레이어를 선택하세요.';
+  }
   $('list').replaceChildren();
   for (const item of [...state.layers].reverse()) {
     const row = document.createElement('div');
@@ -527,7 +533,10 @@ function render() {
     label.textContent = item.name;
     name.append(thumb,label);
     name.onclick = () => {
-      if (paintTool === 'pickCrop' || paintTool === 'crop') chooseCropLayer(item);
+      if (paintTool === 'pickCrop' || paintTool === 'crop') {
+        chooseCropLayer(item);
+        $('list').querySelector('.row.active .name')?.focus({preventScroll:true});
+      }
       else {state.selected = item.id; render();}
     };
     row.oncontextmenu = event => openLayerMenu(event,item.id);
@@ -1693,6 +1702,7 @@ function endPaint(event) {
     } else if (drag.tool === 'canvasCrop') {
       addCroppedRegion(cropBounds(drag,drag.previous));
     } else if (drag.tool === 'crop') {
+      if (drag.start.x === drag.previous.x || drag.start.y === drag.previous.y) return;
       const {x,y,w,h} = cropBounds(drag,drag.previous);
       if (w<2 || h<2) return;
       const layer = drag.layer;
